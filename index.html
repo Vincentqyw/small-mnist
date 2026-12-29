@@ -4,44 +4,84 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>sMNIST — 154-Byte Neural Network Lab</title>
+  <meta name="description" content="Interactive 154-byte, 3-line NumPy MNIST classifier lab: draw digits, inspect 4D irfftn receptive fields, and explore 64-bit integer overflow weights in real time." />
+  <meta property="og:title" content="sMNIST — 154-Byte Neural Network Lab" />
+  <meta property="og:description" content="Draw handwritten digits and watch a 154-byte 3-line NumPy neural network classify them live in your browser (~95% MNIST accuracy)." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://smnist.cloud.run" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090A0D' stroke='%23252932' stroke-width='3'/%3E%3Crect x='8' y='8' width='48' height='48' rx='9' fill='%23181B22'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='ui-monospace,monospace' font-size='22' font-weight='700' fill='%2360A5FA'%3E154%3C/text%3E%3Ccircle cx='50' cy='15' r='4' fill='%2310B981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            obsidian: '#090A0D',
-            stage: '#111318',
-            panel: '#181B22',
-            borderline: '#252932',
-            pos: '#3B82F6',
-            posLight: '#60A5FA',
-            neg: '#EF4444',
-            negLight: '#F87171',
-            win: '#10B981',
-            winLight: '#34D399',
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+            colors: {
+              obsidian: '#090A0D',
+              stage: '#111318',
+              panel: '#181B22',
+              borderline: '#252932',
+              pos: '#3B82F6',
+              posLight: '#60A5FA',
+              neg: '#EF4444',
+              negLight: '#F87171',
+              win: '#10B981',
+              winLight: '#34D399',
+            }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     * { box-sizing: border-box; }
     body {
       background-color: #090A0D;
       color: #E5E7EB;
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
+
+    /* Resilient custom theme tokens (work identically across Tailwind v3/v4 and local previews) */
+    .bg-obsidian { background-color: #090A0D; }
+    .bg-obsidian\/95 { background-color: rgba(9, 10, 13, 0.95); }
+    .bg-obsidian\/80 { background-color: rgba(9, 10, 13, 0.80); }
+    .bg-obsidian\/45 { background-color: rgba(9, 10, 13, 0.45); }
+    .bg-stage { background-color: #111318; }
+    .bg-stage\/90 { background-color: rgba(17, 19, 24, 0.90); }
+    .bg-panel { background-color: #181B22; }
+    .bg-panel\/80 { background-color: rgba(24, 27, 34, 0.80); }
+    .bg-panel\/70 { background-color: rgba(24, 27, 34, 0.70); }
+    .bg-panel\/60 { background-color: rgba(24, 27, 34, 0.60); }
+    .bg-panel\/50 { background-color: rgba(24, 27, 34, 0.50); }
+    .hover\:bg-panel\/60:hover { background-color: rgba(24, 27, 34, 0.60); }
+    .hover\:bg-panel\/70:hover { background-color: rgba(24, 27, 34, 0.70); }
+    .hover\:bg-borderline:hover { background-color: #252932; }
+    .border-borderline { border-color: #252932; }
+    .border-pos { border-color: #3B82F6; }
+    .border-pos\/50 { border-color: rgba(59, 130, 246, 0.50); }
+    .hover\:border-pos:hover { border-color: #3B82F6; }
+    .border-neg\/50 { border-color: rgba(239, 68, 68, 0.50); }
+    .hover\:border-neg\/70:hover { border-color: rgba(239, 68, 68, 0.70); }
+    .border-win\/40 { border-color: rgba(16, 185, 129, 0.40); }
+    .bg-pos { background-color: #3B82F6; }
+    .bg-pos\/80 { background-color: rgba(59, 130, 246, 0.80); }
+    .bg-neg { background-color: #EF4444; }
+    .bg-neg\/80 { background-color: rgba(239, 68, 68, 0.80); }
+    .bg-win { background-color: #10B981; }
+    .bg-win\/15 { background-color: rgba(16, 185, 129, 0.15); }
+    .text-posLight { color: #60A5FA; }
+    .text-negLight { color: #F87171; }
+    .text-winLight { color: #34D399; }
 
     canvas.pixelated {
       image-rendering: pixelated;
@@ -87,24 +127,42 @@
       background: #60A5FA;
     }
 
-    /* Interactive code tokens */
+    /* Active preset button */
+    .preset-btn.preset-active {
+      border-color: #3B82F6;
+      background-color: rgba(59, 130, 246, 0.16);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+
+    /* Interactive code tokens (zero horizontal spacing distortion) */
     .code-tok {
       cursor: pointer;
-      padding: 1px 4px;
-      border-radius: 4px;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      padding: 1px 1px;
+      border-radius: 3px;
+      border-bottom: 1px dashed rgba(96, 165, 250, 0.38);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .code-tok.tok-red {
+      border-bottom-color: rgba(248, 113, 113, 0.38);
+    }
+    .code-tok.tok-win {
+      border-bottom-color: rgba(52, 211, 153, 0.45);
     }
     .code-tok:hover, .code-tok.active {
-      background-color: rgba(59, 130, 246, 0.22);
+      background-color: rgba(59, 130, 246, 0.24);
       color: #93C5FD;
+      border-bottom-color: #60A5FA;
     }
     .code-tok.tok-red:hover, .code-tok.tok-red.active {
-      background-color: rgba(239, 68, 68, 0.22);
+      background-color: rgba(239, 68, 68, 0.24);
       color: #FCA5A5;
+      border-bottom-color: #F87171;
     }
     .code-tok.tok-win:hover, .code-tok.tok-win.active {
-      background-color: rgba(16, 185, 129, 0.22);
+      background-color: rgba(16, 185, 129, 0.24);
       color: #6EE7B7;
+      border-bottom-color: #34D399;
     }
 
     /* Stage column highlight when hovering code tokens */
@@ -179,7 +237,7 @@
 
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
   <header class="border-b border-borderline bg-stage/90 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-7 h-7 rounded-md bg-panel border border-borderline flex items-center justify-center font-mono text-xs font-semibold text-posLight shrink-0">
           154
@@ -196,18 +254,26 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener noreferrer"
-           class="hidden md:inline-flex items-center gap-1 text-xs font-mono text-gray-400 hover:text-white transition" data-i18n="post_link">
+           class="hidden lg:inline-flex items-center gap-1 text-xs font-mono text-gray-400 hover:text-white transition" data-i18n="post_link">
           Miles Cranmer ↗
         </a>
-        <span class="hidden sm:inline-block text-xs font-mono text-gray-500">
+        <a id="githubHeaderLink" href="https://github.com/Vincentqyw/small-mnist" target="_blank" rel="noopener noreferrer"
+           aria-label="GitHub repository Vincentqyw/small-mnist"
+           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-borderline bg-panel hover:border-gray-500 text-xs font-mono text-gray-300 hover:text-white transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+        <span class="hidden sm:inline-block text-xs font-mono text-gray-500 tabular-nums">
           <span id="inferMs" class="text-gray-300">0.0</span> ms
         </span>
         <!-- EN / 中文 Toggle -->
         <div class="inline-flex rounded-md border border-borderline bg-obsidian p-0.5 text-[11px] font-mono" role="group" aria-label="Language">
-          <button id="langEnBtn" class="px-2.5 py-1 rounded bg-panel text-white font-semibold transition">EN</button>
-          <button id="langZhBtn" class="px-2.5 py-1 rounded text-gray-400 hover:text-white transition">中文</button>
+          <button id="langEnBtn" type="button" class="px-2.5 py-1 rounded bg-panel text-white font-semibold transition">EN</button>
+          <button id="langZhBtn" type="button" class="px-2.5 py-1 rounded text-gray-400 hover:text-white transition">中文</button>
         </div>
       </div>
     </div>
@@ -250,22 +316,36 @@
                 <div id="inputAnchor" class="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-1 pointer-events-none"></div>
               </div>
 
-              <!-- Compact Controls: Clear + Upload -->
-              <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-                <button id="clearBtn" class="py-1.5 px-2 rounded-md bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white transition" data-i18n="btn_clear">
+              <!-- Compact Controls: Clear + Undo + Upload -->
+              <div class="grid grid-cols-3 gap-1.5 text-xs font-mono">
+                <button id="clearBtn" type="button" class="py-1.5 px-1.5 rounded-md bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white transition" data-i18n="btn_clear">
                   Clear
                 </button>
-                <button id="uploadBtn" class="py-1.5 px-2 rounded-md bg-panel border border-borderline hover:border-pos text-gray-300 hover:text-white transition" data-i18n="btn_upload">
+                <button id="undoBtn" type="button" disabled class="py-1.5 px-1.5 rounded-md bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition" data-i18n="btn_undo">
+                  Undo
+                </button>
+                <button id="uploadBtn" type="button" class="py-1.5 px-1.5 rounded-md bg-panel border border-borderline hover:border-pos text-gray-300 hover:text-white transition" data-i18n="btn_upload">
                   Upload
                 </button>
                 <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              </div>
+
+              <!-- Live 28x28 Model Tensor X Preview + CoM -->
+              <div class="flex items-center justify-between gap-2.5 rounded-lg border border-borderline bg-obsidian/80 px-2.5 py-1.5">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono text-gray-400 uppercase tracking-wider truncate" data-i18n="model_input_label">Model Tensor X</div>
+                  <div id="comLabel" class="text-[10.5px] font-mono text-gray-500 tabular-nums">CoM (13.5, 13.5)</div>
+                </div>
+                <div class="w-8 h-8 rounded border border-borderline bg-obsidian overflow-hidden shrink-0" title="Exact 28×28 input tensor X">
+                  <canvas id="preprocPreviewCanvas" width="28" height="28" class="w-full h-full pixelated block"></canvas>
+                </div>
               </div>
 
               <!-- 0-9 Preset Digits -->
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between text-[10px] font-mono text-gray-500 uppercase tracking-wider">
                   <span data-i18n="presets_title">Presets (0–9)</span>
-                  <span id="comLabel">CoM (13.5, 13.5)</span>
+                  <span class="text-gray-600" data-i18n="keys_hint">Keys 0–9</span>
                 </div>
                 <div id="presetGrid" class="grid grid-cols-5 gap-1"></div>
               </div>
@@ -279,9 +359,9 @@
               <div class="flex items-center gap-2">
                 <span class="text-[11px] font-mono text-gray-400" data-i18n="top_features_label">Top Features</span>
                 <div class="inline-flex items-center rounded-full border border-borderline bg-panel px-1 py-0.5 text-xs font-mono">
-                  <button id="decFeatBtn" class="w-5 h-5 rounded-full hover:bg-borderline text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Decrease visible features">−</button>
+                  <button id="decFeatBtn" type="button" class="w-5 h-5 rounded-full hover:bg-borderline text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Decrease visible features">−</button>
                   <span id="featCountLabel" class="px-2 text-white font-semibold">10</span>
-                  <button id="incFeatBtn" class="w-5 h-5 rounded-full hover:bg-borderline text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Increase visible features">+</button>
+                  <button id="incFeatBtn" type="button" class="w-5 h-5 rounded-full hover:bg-borderline text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Increase visible features">+</button>
                 </div>
                 <span class="text-[10px] font-mono text-gray-500">/ 57</span>
               </div>
@@ -304,12 +384,12 @@
         </div>
       </div>
 
-      <!-- ==================== BOTTOM STAGE CONTROL BAR (benjdd-style) ==================== -->
+      <!-- ==================== BOTTOM STAGE CONTROL BAR ==================== -->
       <div class="border-t border-borderline bg-panel/80 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
         <!-- Left: Weights | Signals Segmented Mode -->
         <div class="inline-flex rounded-lg border border-borderline bg-obsidian p-0.5 font-mono">
-          <button id="modeWeightsBtn" class="px-3 py-1 rounded-md text-gray-400 hover:text-white transition" data-i18n="mode_weights">Weights</button>
-          <button id="modeSignalsBtn" class="px-3 py-1 rounded-md bg-panel text-white font-semibold shadow-sm transition" data-i18n="mode_signals">Signals</button>
+          <button id="modeWeightsBtn" type="button" class="px-3 py-1 rounded-md text-gray-400 hover:text-white transition" data-i18n="mode_weights">Weights</button>
+          <button id="modeSignalsBtn" type="button" class="px-3 py-1 rounded-md bg-panel text-white font-semibold shadow-sm transition" data-i18n="mode_signals">Signals</button>
         </div>
 
         <!-- Middle: Toggle Switches (Values, Flow, MNIST Center) -->
@@ -357,26 +437,27 @@
               <h2 class="text-sm font-semibold text-white" data-i18n="code_heading">154-Byte Source Code</h2>
               <span class="px-2 py-0.5 rounded bg-panel border border-borderline text-[10px] font-mono text-posLight">154 bytes</span>
             </div>
-            <button id="copyCodeBtn" class="px-2.5 py-1 rounded-md bg-panel border border-borderline hover:border-gray-500 text-[11px] font-mono text-gray-300 hover:text-white transition" data-i18n="btn_copy">
+            <button id="copyCodeBtn" type="button" class="px-2.5 py-1 rounded-md bg-panel border border-borderline hover:border-gray-500 text-[11px] font-mono text-gray-300 hover:text-white transition" data-i18n="btn_copy">
               Copy
             </button>
           </div>
 
-          <div class="rounded-lg border border-borderline bg-obsidian p-3.5 overflow-x-auto font-mono text-xs leading-6 text-gray-300">
-            <div class="min-w-[460px]">
-              <div><span class="text-gray-600 select-none mr-3">1</span><span class="text-posLight">from</span> numpy <span class="text-posLight">import</span>*</div>
-              <div><span class="text-gray-600 select-none mr-3">2</span>d=gradient</div>
-              <div>
-                <span class="text-gray-600 select-none mr-3">3</span>p=<span class="code-tok tok-win text-winLight font-semibold" data-tok="argmin">argmin</span>(<span class="code-tok tok-red text-negLight" data-tok="weights">[*b"+0GZe1hI-YUmra./_J&amp;UyWxx=xq3f+2_e|#p&amp;fw&amp;0 &amp;SsG-R.b%]Ho@9P"]**c_[11:21]</span>@<span class="code-tok text-posLight" data-tok="irfftn">fft.irfftn</span>(X*<span class="code-tok text-posLight" data-tok="grad">d(d(X))</span>).T[:,:3].flat[:57])
+          <div class="rounded-lg border border-borderline bg-obsidian p-3.5 overflow-x-auto font-mono text-[11px] leading-6 text-gray-300">
+            <div>
+              <div><span class="text-gray-600 select-none mr-2.5">1</span><span class="text-posLight">from</span> numpy <span class="text-posLight">import</span>*</div>
+              <div><span class="text-gray-600 select-none mr-2.5">2</span>d=gradient</div>
+              <div class="flex items-start">
+                <span class="text-gray-600 select-none mr-2.5 shrink-0">3</span>
+                <span class="min-w-0 break-words">p=<span class="code-tok tok-win text-winLight font-semibold" data-tok="argmin">argmin</span>(<span class="code-tok tok-red text-negLight break-all sm:break-normal" data-tok="weights">[*b"+0GZe1hI-YUmra./_J&amp;UyWxx=xq3f+2_e|#p&amp;fw&amp;0 &amp;SsG-R.b%]Ho@9P"]**c_[11:21]</span><wbr />@<span class="code-tok text-posLight" data-tok="irfftn">fft.irfftn</span>(X*<span class="code-tok text-posLight" data-tok="grad">d(d(X))</span>).T[:,:3].flat[:57])</span>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Concise 1-sentence technical explanation -->
-        <div class="rounded-lg border border-borderline bg-panel/60 px-3.5 py-2.5 text-xs text-gray-300 leading-relaxed h-[68px] min-h-[68px] flex items-center overflow-hidden">
+        <div class="rounded-lg border border-borderline bg-panel/60 px-3.5 py-2.5 text-xs text-gray-300 leading-relaxed min-h-[68px] flex items-center">
           <span id="codeNoteText" data-i18n="code_note_default">
-            Hover any highlighted expression above to illuminate its stage in the network graph and inspect its exact NumPy operation.
+            Hover or click any highlighted expression above to illuminate its stage in the network graph and inspect its exact NumPy operation.
           </span>
         </div>
       </section>
@@ -389,19 +470,47 @@
             <span class="text-[10px] font-mono text-gray-500 shrink-0 whitespace-nowrap">57 ASCII → 570 int64</span>
           </div>
           <p class="text-[11px] font-mono text-gray-400 h-5 leading-5 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums" id="matrixReadout" data-i18n="matrix_hover_hint">
-            Hover any cell to inspect ASCII byte, exponent (11–20), and 64-bit signed integer overflow value.
+            Hover any cell for int64 overflow value · Click any cell to zoom Feature #j.
           </p>
         </div>
 
         <div class="rounded-lg border border-borderline bg-obsidian p-2.5 overflow-x-auto">
           <div class="min-w-[540px]">
-            <canvas id="weightMatrixCanvas" class="w-full h-[184px] block cursor-crosshair"></canvas>
+            <canvas id="weightMatrixCanvas" class="w-full h-[184px] block cursor-pointer"></canvas>
           </div>
         </div>
       </section>
 
     </div>
   </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 pb-8 pt-2">
+    <div class="border-t border-borderline pt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-gray-500">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span class="text-gray-400">sMNIST · 154-Byte Neural Network Lab</span>
+        <span class="hidden sm:inline text-gray-700">|</span>
+        <span data-i18n="footer_shortcuts">Shortcuts: 0–9 Presets · Z Undo · C Clear</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="https://github.com/Vincentqyw/small-mnist" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 text-gray-400 hover:text-white transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <span>Vincentqyw/small-mnist</span>
+        </a>
+        <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener noreferrer"
+           class="text-gray-400 hover:text-white transition" data-i18n="post_link">
+          Miles Cranmer ↗
+        </a>
+        <a href="https://smnist.cloud.run" target="_blank" rel="noopener noreferrer"
+           class="text-gray-500 hover:text-gray-300 transition">
+          smnist.cloud.run
+        </a>
+      </div>
+    </div>
+  </footer>
 
   <!-- ==================== FEATURE PATCH INSPECTOR MODAL ==================== -->
   <div id="featureModal" class="modal-closed fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-obsidian/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalFeatTitle">
@@ -496,15 +605,15 @@
           </div>
 
           <!-- Concise Bilingual Explanation -->
-          <div class="rounded-lg border border-borderline bg-panel/50 px-3.5 py-2.5 text-xs text-gray-300 leading-relaxed min-h-[60px]">
+          <div class="rounded-lg border border-borderline bg-panel/50 px-3.5 py-2.5 text-xs text-gray-300 leading-relaxed min-h-[56px]">
             <span id="modalExplanation"></span>
           </div>
 
           <!-- Live Digit Contributions (0-9) Mini Bar Chart -->
           <div class="rounded-lg border border-borderline bg-obsidian p-3 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-mono font-semibold text-gray-200" data-i18n="modal_contrib_title">Digit Contributions · w[d, j] · f[j]</span>
-              <span id="modalContribReadout" class="text-[10px] font-mono text-gray-500 h-4 leading-4 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums" data-i18n="modal_contrib_hint">Hover bar for int64 weight</span>
+            <div class="space-y-0.5">
+              <div class="text-[11px] font-mono font-semibold text-gray-200" data-i18n="modal_contrib_title">Digit Votes · −w[d, j] · f[j]</div>
+              <div id="modalContribReadout" class="text-[10px] font-mono text-gray-500 h-4 leading-4 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums" data-i18n="modal_contrib_hint">Hover bar for exact int64 weight</div>
             </div>
             <div id="modalContribChart" class="space-y-1.5"></div>
           </div>
@@ -529,8 +638,11 @@
         input_label: 'Input 28×28',
         pred_prefix: 'Pred:',
         btn_clear: 'Clear',
+        btn_undo: 'Undo',
         btn_upload: 'Upload',
+        model_input_label: 'Model Tensor X',
         presets_title: 'Presets (0–9)',
+        keys_hint: 'Keys 0–9',
         top_features_label: 'Top Features',
         click_zoom_hint: 'Click patch to zoom',
         output_label: 'Output · argmin(W @ f)',
@@ -545,9 +657,10 @@
         legend_win: 'argmin Winner',
         code_heading: '154-Byte Source Code',
         btn_copy: 'Copy',
-        code_note_default: 'Hover any highlighted expression above to illuminate its stage in the network graph and inspect its exact NumPy operation.',
+        code_note_default: 'Hover or click any highlighted expression above to illuminate its stage in the network graph and inspect its exact NumPy operation.',
         matrix_heading: 'Full 10×57 Overflow Weight Matrix',
-        matrix_hover_hint: 'Hover any cell to inspect ASCII byte, exponent (11–20), and 64-bit signed integer overflow value.',
+        matrix_hover_hint: 'Hover any cell for int64 overflow value · Click any cell to zoom Feature #j.',
+        footer_shortcuts: 'Shortcuts: 0–9 Presets · Z Undo · C Clear',
         toast_copied: 'Copied 154-byte source to clipboard',
         modal_scope_top: 'Top-K',
         modal_scope_all: 'All 57',
@@ -560,8 +673,9 @@
         modal_stat_act: 'Activation f[j]',
         modal_stat_type: 'Pattern Type',
         modal_stat_axis: 'Freq / Axis',
-        modal_contrib_title: 'Digit Contributions · w[d, j] · f[j]',
-        modal_contrib_hint: 'Hover bar for int64 weight',
+        modal_contrib_title: 'Digit Votes · −w[d, j] · f[j]',
+        modal_contrib_hint: 'Hover bar for exact int64 weight',
+        modal_contrib_empty: 'Draw or pick a digit to see per-class votes',
         pattern_types: {
           dc: 'DC Component',
           grad: 'Low-Freq Gradient',
@@ -589,8 +703,11 @@
         input_label: '输入 28×28',
         pred_prefix: '预测:',
         btn_clear: '清空',
-        btn_upload: '上传图片',
+        btn_undo: '撤销',
+        btn_upload: '上传',
+        model_input_label: '模型输入张量 X',
         presets_title: '标准样本 (0–9)',
+        keys_hint: '按键 0–9',
         top_features_label: '核心激活特征',
         click_zoom_hint: '点击小方格放大',
         output_label: '输出 · argmin(W @ f)',
@@ -605,9 +722,10 @@
         legend_win: 'argmin 胜出',
         code_heading: '154 字节完整源码',
         btn_copy: '复制',
-        code_note_default: '将鼠标悬停在上方任意高亮代码片段上，即可点亮网络图中对应的计算列并查看精确的 NumPy 语义。',
+        code_note_default: '悬停或点击上方任意高亮代码片段，即可点亮网络图中对应的计算列并查看精确的 NumPy 语义。',
         matrix_heading: '完整 10×57 溢出权重矩阵',
-        matrix_hover_hint: '悬停任意单元格，查看对应 ASCII 字符、幂次 (11–20) 及精确的 64 位有符号整数溢出值。',
+        matrix_hover_hint: '悬停查看 int64 溢出权重 · 点击任意单元格放大查看特征 #j。',
+        footer_shortcuts: '快捷键：0–9 预设数字 · Z 撤销 · C 清空',
         toast_copied: '已复制 154 字节源码至剪贴板',
         modal_scope_top: 'Top-K',
         modal_scope_all: '全部 57',
@@ -620,8 +738,9 @@
         modal_stat_act: '激活值 f[j]',
         modal_stat_type: '图案类型',
         modal_stat_axis: '频率 / 轴向',
-        modal_contrib_title: '各数字贡献 · w[d, j] · f[j]',
-        modal_contrib_hint: '悬停条形查看 int64 权重',
+        modal_contrib_title: '各数字投票 · −w[d, j] · f[j]',
+        modal_contrib_hint: '悬停条形查看精确 int64 权重',
+        modal_contrib_empty: '绘制或选择数字以查看各类别投票贡献',
         pattern_types: {
           dc: '直流分量 (DC)',
           grad: '低频梯度',
@@ -646,18 +765,25 @@
     };
 
     let currentLang = 'en';
-    function setLanguage(lang) {
-      currentLang = lang;
-      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
-      const dict = I18N[lang];
+    let pinnedCodeTok = null;
+    function setLanguage(lang, persist = true) {
+      currentLang = lang === 'zh' ? 'zh' : 'en';
+      if (persist) {
+        try { localStorage.setItem('smnist_lang', currentLang); } catch (_) {}
+      }
+      document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+      const dict = I18N[currentLang];
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const k = el.getAttribute('data-i18n');
         if (dict[k]) el.textContent = dict[k];
       });
-      document.getElementById('langEnBtn').className = lang === 'en'
+      if (pinnedCodeTok && dict.tokens[pinnedCodeTok]) {
+        document.getElementById('codeNoteText').textContent = dict.tokens[pinnedCodeTok];
+      }
+      document.getElementById('langEnBtn').className = currentLang === 'en'
         ? 'px-2.5 py-1 rounded bg-panel text-white font-semibold transition'
         : 'px-2.5 py-1 rounded text-gray-400 hover:text-white transition';
-      document.getElementById('langZhBtn').className = lang === 'zh'
+      document.getElementById('langZhBtn').className = currentLang === 'zh'
         ? 'px-2.5 py-1 rounded bg-panel text-white font-semibold transition'
         : 'px-2.5 py-1 rounded text-gray-400 hover:text-white transition';
       if (modalState.open) renderFeatureModal();
@@ -1048,6 +1174,7 @@
       mnistCenter: true,
       hoverFeature: null,    // feature index 0..56 or null
       hoverOutput: null,     // digit 0..9 or null
+      activePreset: null,    // digit 0..9 or null
       topIndices: [],        // array of K feature indices
       result: null,
       preproc: null,
@@ -1056,11 +1183,25 @@
     const ALLOWED_K = [6, 8, 10, 12, 14];
     document.getElementById('decFeatBtn').addEventListener('click', () => {
       const i = ALLOWED_K.indexOf(state.visibleK);
-      if (i > 0) { state.visibleK = ALLOWED_K[i - 1]; document.getElementById('featCountLabel').textContent = state.visibleK; rebuildFeatureNodes(); }
+      if (i > 0) {
+        state.visibleK = ALLOWED_K[i - 1];
+        document.getElementById('featCountLabel').textContent = state.visibleK;
+        updateTopIndices();
+        rebuildFeatureNodes();
+        renderWeightMatrix();
+        requestGraphRedraw();
+      }
     });
     document.getElementById('incFeatBtn').addEventListener('click', () => {
       const i = ALLOWED_K.indexOf(state.visibleK);
-      if (i < ALLOWED_K.length - 1) { state.visibleK = ALLOWED_K[i + 1]; document.getElementById('featCountLabel').textContent = state.visibleK; rebuildFeatureNodes(); }
+      if (i < ALLOWED_K.length - 1) {
+        state.visibleK = ALLOWED_K[i + 1];
+        document.getElementById('featCountLabel').textContent = state.visibleK;
+        updateTopIndices();
+        rebuildFeatureNodes();
+        renderWeightMatrix();
+        requestGraphRedraw();
+      }
     });
 
     // Mode toggle: Weights | Signals
@@ -1070,6 +1211,7 @@
       state.mode = m;
       modeWeightsBtn.className = m === 'weights' ? 'px-3 py-1 rounded-md bg-panel text-white font-semibold shadow-sm transition' : 'px-3 py-1 rounded-md text-gray-400 hover:text-white transition';
       modeSignalsBtn.className = m === 'signals' ? 'px-3 py-1 rounded-md bg-panel text-white font-semibold shadow-sm transition' : 'px-3 py-1 rounded-md text-gray-400 hover:text-white transition';
+      requestGraphRedraw();
     }
     modeWeightsBtn.addEventListener('click', () => setMode('weights'));
     modeSignalsBtn.addEventListener('click', () => setMode('signals'));
@@ -1081,18 +1223,86 @@
         state[key] = !state[key];
         el.setAttribute('data-checked', String(state[key]));
         if (onChange) onChange();
+        requestGraphRedraw();
       });
     }
     bindSwitch('toggleValues', 'showValues');
-    bindSwitch('toggleFlow', 'showFlow');
+    bindSwitch('toggleFlow', 'showFlow', () => ensureGraphLoop());
     bindSwitch('toggleCenter', 'mnistCenter', () => triggerInferenceFromPad());
 
     // =========================================================================
-    // 7. DRAWING PAD, UPLOAD & 0–9 PRESETS
+    // 7. DRAWING PAD, UNDO HISTORY, UPLOAD & 0–9 PRESETS
     // =========================================================================
     const drawCanvas = document.getElementById('drawCanvas');
     const drawCtx = drawCanvas.getContext('2d', { willReadFrequently: true });
+    const preprocPreviewCanvas = document.getElementById('preprocPreviewCanvas');
+    const preprocPreviewCtx = preprocPreviewCanvas.getContext('2d');
+    const undoBtn = document.getElementById('undoBtn');
     let isDrawing = false, lastPt = null;
+    const undoStack = [];
+    const MAX_UNDO = 25;
+
+    function updateUndoBtn() {
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push({
+        img: drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height),
+        preset: state.activePreset,
+      });
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      updateUndoBtn();
+    }
+
+    function renderPreprocPreview(pre) {
+      const img = preprocPreviewCtx.createImageData(28, 28);
+      if (pre && !pre.isEmpty) {
+        for (let i = 0; i < 784; i++) {
+          const c = Math.round(pre.X[i] * 255);
+          const p = i * 4;
+          img.data[p] = c;
+          img.data[p + 1] = c;
+          img.data[p + 2] = c;
+          img.data[p + 3] = 255;
+        }
+        // Mark center-of-mass pixel subtly in emerald
+        const cx = Math.min(27, Math.max(0, Math.round(pre.comX)));
+        const cy = Math.min(27, Math.max(0, Math.round(pre.comY)));
+        const cp = (cy * 28 + cx) * 4;
+        img.data[cp] = Math.round(img.data[cp] * 0.35 + 16 * 0.65);
+        img.data[cp + 1] = Math.round(img.data[cp + 1] * 0.35 + 185 * 0.65);
+        img.data[cp + 2] = Math.round(img.data[cp + 2] * 0.35 + 129 * 0.65);
+      } else {
+        for (let i = 0; i < 784; i++) {
+          const p = i * 4;
+          img.data[p] = 9; img.data[p + 1] = 10; img.data[p + 2] = 13; img.data[p + 3] = 255;
+        }
+      }
+      preprocPreviewCtx.putImageData(img, 0, 0);
+    }
+
+    function setActivePreset(d) {
+      state.activePreset = d;
+      presetBtnEls.forEach((btn, idx) => {
+        btn.classList.toggle('preset-active', idx === d);
+      });
+    }
+
+    function resetEmptyInferenceState() {
+      state.result = null;
+      state.preproc = null;
+      state.topIndices = [];
+      document.getElementById('predBadge').textContent = '-';
+      document.getElementById('inferMs').textContent = '0.0';
+      document.getElementById('comLabel').textContent = 'CoM (13.5, 13.5)';
+      renderPreprocPreview(null);
+      updateOutputNodesUI();
+      rebuildFeatureNodes();
+      renderWeightMatrix();
+      if (modalState.open) renderFeatureModal();
+      requestGraphRedraw();
+    }
 
     function getPadPt(e) {
       const rect = drawCanvas.getBoundingClientRect();
@@ -1115,22 +1325,46 @@
       drawCtx.shadowBlur = 0;
     }
 
-    drawCanvas.addEventListener('mousedown', (e) => { e.preventDefault(); isDrawing = true; lastPt = getPadPt(e); drawStroke(lastPt, lastPt); triggerInferenceFromPad(); });
+    function beginStroke(e) {
+      e.preventDefault();
+      pushUndoSnapshot();
+      setActivePreset(null);
+      isDrawing = true;
+      lastPt = getPadPt(e);
+      drawStroke(lastPt, lastPt);
+      triggerInferenceFromPad();
+    }
+
+    drawCanvas.addEventListener('mousedown', beginStroke);
     window.addEventListener('mousemove', (e) => { if (!isDrawing) return; const pt = getPadPt(e); drawStroke(lastPt, pt); lastPt = pt; triggerInferenceFromPad(); });
     window.addEventListener('mouseup', () => { isDrawing = false; });
-    drawCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); isDrawing = true; lastPt = getPadPt(e); drawStroke(lastPt, lastPt); triggerInferenceFromPad(); }, { passive: false });
+    drawCanvas.addEventListener('touchstart', beginStroke, { passive: false });
     drawCanvas.addEventListener('touchmove', (e) => { if (!isDrawing) return; e.preventDefault(); const pt = getPadPt(e); drawStroke(lastPt, pt); lastPt = pt; triggerInferenceFromPad(); }, { passive: false });
     window.addEventListener('touchend', () => { isDrawing = false; });
 
-    document.getElementById('clearBtn').addEventListener('click', () => {
+    function clearPad(recordUndo = true) {
+      if (recordUndo && state.result) pushUndoSnapshot();
       drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
-      state.result = null;
-      document.getElementById('predBadge').textContent = '-';
-      document.getElementById('inferMs').textContent = '0.0';
-      document.getElementById('comLabel').textContent = 'CoM (13.5, 13.5)';
-      updateOutputNodesUI();
-      rebuildFeatureNodes();
-    });
+      setActivePreset(null);
+      resetEmptyInferenceState();
+    }
+
+    function undoLastAction() {
+      if (!undoStack.length) return;
+      const snap = undoStack.pop();
+      updateUndoBtn();
+      drawCtx.putImageData(snap.img, 0, 0);
+      setActivePreset(snap.preset);
+      const pre = preprocessCanvas(drawCanvas, { forceInvert: false, threshold: 0.04, mnistCenter: state.mnistCenter });
+      if (pre.isEmpty) {
+        resetEmptyInferenceState();
+      } else {
+        applyPreprocessed(pre);
+      }
+    }
+
+    document.getElementById('clearBtn').addEventListener('click', () => clearPad(true));
+    undoBtn.addEventListener('click', undoLastAction);
 
     // Image Upload & Drag-and-Drop onto pad
     const fileInput = document.getElementById('fileInput');
@@ -1149,13 +1383,33 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          // Draw uploaded image onto temp canvas to auto-invert if light background
+          pushUndoSnapshot();
+          setActivePreset(null);
+
+          // Probe alpha transparency so dark-ink-on-transparent PNGs composite on white
+          const probe = document.createElement('canvas');
+          probe.width = 280; probe.height = 280;
+          const pctx = probe.getContext('2d');
+          const r = Math.min(240 / img.width, 240 / img.height);
+          const dx = (280 - img.width * r) / 2, dy = (280 - img.height * r) / 2;
+          pctx.drawImage(img, dx, dy, img.width * r, img.height * r);
+          const pdata = pctx.getImageData(0, 0, 280, 280).data;
+          let transparentCount = 0, opaqueCount = 0, opaqueLumSum = 0;
+          for (let i = 0; i < pdata.length; i += 4) {
+            if (pdata[i + 3] < 128) transparentCount++;
+            else {
+              opaqueCount++;
+              opaqueLumSum += (0.299 * pdata[i] + 0.587 * pdata[i + 1] + 0.114 * pdata[i + 2]) / 255;
+            }
+          }
+          const isDarkOnTransparent = transparentCount > 100 && opaqueCount > 0 && (opaqueLumSum / opaqueCount) < 0.45;
+
           const tmp = document.createElement('canvas');
           tmp.width = 280; tmp.height = 280;
           const tctx = tmp.getContext('2d');
-          tctx.fillStyle = '#000'; tctx.fillRect(0, 0, 280, 280);
-          const r = Math.min(240 / img.width, 240 / img.height);
-          tctx.drawImage(img, (280 - img.width * r) / 2, (280 - img.height * r) / 2, img.width * r, img.height * r);
+          tctx.fillStyle = isDarkOnTransparent ? '#FFF' : '#000';
+          tctx.fillRect(0, 0, 280, 280);
+          tctx.drawImage(img, dx, dy, img.width * r, img.height * r);
 
           const pre = preprocessCanvas(tmp, { forceInvert: null, threshold: 0.15, mnistCenter: state.mnistCenter });
           // Render normalized white-on-black back onto drawCanvas so user sees what model sees
@@ -1195,15 +1449,19 @@
     };
 
     const presetGrid = document.getElementById('presetGrid');
+    const presetBtnEls = [];
     for (let d = 0; d <= 9; d++) {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.textContent = d;
-      btn.className = 'py-1 rounded bg-panel border border-borderline hover:border-pos hover:text-white font-mono text-xs text-gray-300 transition';
-      btn.addEventListener('click', () => drawPreset(d));
+      btn.className = 'preset-btn py-1 rounded bg-panel border border-borderline hover:border-pos hover:text-white font-mono text-xs text-gray-300 transition';
+      btn.addEventListener('click', () => drawPreset(d, true));
       presetGrid.appendChild(btn);
+      presetBtnEls.push(btn);
     }
 
-    function drawPreset(d) {
+    function drawPreset(d, recordUndo = false) {
+      if (recordUndo && state.result) pushUndoSnapshot();
       drawCtx.clearRect(0, 0, 280, 280);
       drawCtx.strokeStyle = '#FFFFFF';
       drawCtx.lineWidth = 22;
@@ -1217,7 +1475,15 @@
         if (move) { drawCtx.moveTo(x, y); move = false; } else drawCtx.lineTo(x, y);
       }
       drawCtx.stroke();
+      setActivePreset(d);
       triggerInferenceFromPad();
+    }
+
+    function updateTopIndices() {
+      if (!state.result) { state.topIndices = []; return; }
+      const ranked = Array.from({ length: NUM_FEATURES }, (_, idx) => ({ idx, abs: Math.abs(state.result.features[idx]) }))
+        .sort((a, b) => b.abs - a.abs);
+      state.topIndices = ranked.slice(0, state.visibleK).map((x) => x.idx);
     }
 
     function triggerInferenceFromPad() {
@@ -1234,14 +1500,13 @@
       document.getElementById('predBadge').textContent = res.prediction;
       document.getElementById('inferMs').textContent = res.elapsed.toFixed(1);
       document.getElementById('comLabel').textContent = `CoM (${pre.comX.toFixed(1)}, ${pre.comY.toFixed(1)})`;
+      renderPreprocPreview(pre);
 
-      // Rank 57 features by absolute activation magnitude
-      const ranked = Array.from({ length: NUM_FEATURES }, (_, idx) => ({ idx, abs: Math.abs(res.features[idx]) }))
-        .sort((a, b) => b.abs - a.abs);
-      state.topIndices = ranked.slice(0, state.visibleK).map((x) => x.idx);
-
+      updateTopIndices();
       rebuildFeatureNodes();
       updateOutputNodesUI();
+      renderWeightMatrix();
+      ensureGraphLoop();
       if (modalState.open) renderFeatureModal();
     }
 
@@ -1268,10 +1533,12 @@
         row.addEventListener('mouseenter', () => {
           state.hoverOutput = d;
           showOutputInspector(d);
+          requestGraphRedraw();
         });
         row.addEventListener('mouseleave', () => {
           state.hoverOutput = null;
           hideInspector();
+          requestGraphRedraw();
         });
         outputNodesList.appendChild(row);
         outputNodeEls.push({
@@ -1387,10 +1654,12 @@
         row.addEventListener('mouseenter', () => {
           state.hoverFeature = idx;
           showFeatureInspector(idx);
+          requestGraphRedraw();
         });
         row.addEventListener('mouseleave', () => {
           state.hoverFeature = null;
           hideInspector();
+          requestGraphRedraw();
         });
 
         featureNodesList.appendChild(row);
@@ -1398,7 +1667,7 @@
       }
     }
 
-    // Hover Inspector Helpers
+    // Hover Inspector Helpers (bilingual)
     const hoverInspector = document.getElementById('hoverInspector');
     const inspectorTitle = document.getElementById('inspectorTitle');
     const inspectorDetail = document.getElementById('inspectorDetail');
@@ -1406,8 +1675,13 @@
     function showFeatureInspector(idx) {
       const ch = WEIGHT_STR[idx], code = WEIGHT_STR.charCodeAt(idx);
       const val = state.result ? state.result.features[idx] : 0;
-      inspectorTitle.textContent = `Feature f[${idx}] · ASCII '${ch}' (byte ${code})`;
-      inspectorDetail.textContent = `f[${idx}] = ${val.toExponential(4)} · W[0..9, ${idx}] = ${code}^[11..20] (int64 overflow)`;
+      if (currentLang === 'zh') {
+        inspectorTitle.textContent = `特征 f[${idx}] · ASCII '${ch}' (字节 ${code})`;
+        inspectorDetail.textContent = `激活值 = ${val.toExponential(4)} · W[0..9, ${idx}] = ${code}^[11..20] (int64 溢出)`;
+      } else {
+        inspectorTitle.textContent = `Feature f[${idx}] · ASCII '${ch}' (byte ${code})`;
+        inspectorDetail.textContent = `f[${idx}] = ${val.toExponential(4)} · W[0..9, ${idx}] = ${code}^[11..20] (int64 overflow)`;
+      }
       hoverInspector.classList.remove('hidden');
     }
 
@@ -1415,8 +1689,13 @@
       const exp = 11 + d;
       const score = state.result ? state.result.scores[d] : 0;
       const pct = state.result ? (state.result.probs[d] * 100).toFixed(1) : '0.0';
-      inspectorTitle.textContent = `Output Digit ${d} · Exponent ^${exp} · ${pct}%`;
-      inspectorDetail.textContent = `Raw argmin score = ${score.toExponential(4)} (lowest score wins)`;
+      if (currentLang === 'zh') {
+        inspectorTitle.textContent = `输出数字 ${d} · 幂次 ^${exp} · 置信度 ${pct}%`;
+        inspectorDetail.textContent = `原始 argmin 得分 = ${score.toExponential(4)}（得分越低越胜出）`;
+      } else {
+        inspectorTitle.textContent = `Output Digit ${d} · Exponent ^${exp} · ${pct}%`;
+        inspectorDetail.textContent = `Raw argmin score = ${score.toExponential(4)} (lowest score wins)`;
+      }
       hoverInspector.classList.remove('hidden');
     }
 
@@ -1604,9 +1883,31 @@
       }
     }
 
+    let rafId = null;
+    let lastAnimTs = 0;
+
     function animLoop(ts) {
+      rafId = null;
+      lastAnimTs = ts;
       renderNetworkGraph(ts);
-      requestAnimationFrame(animLoop);
+      if (state.showFlow && state.result) {
+        rafId = requestAnimationFrame(animLoop);
+      }
+    }
+
+    function ensureGraphLoop() {
+      if (state.showFlow && state.result) {
+        if (!rafId) rafId = requestAnimationFrame(animLoop);
+      } else {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        requestAnimationFrame((ts) => renderNetworkGraph(ts || lastAnimTs));
+      }
+    }
+
+    function requestGraphRedraw() {
+      if (!rafId) {
+        requestAnimationFrame((ts) => renderNetworkGraph(ts || lastAnimTs));
+      }
     }
 
     // =========================================================================
@@ -1619,52 +1920,89 @@
       argmin: { el: document.getElementById('colOutputs'), cls: 'col-highlight-win' },
     };
 
-    document.querySelectorAll('.code-tok').forEach((tok) => {
-      const key = tok.dataset.tok;
-      tok.addEventListener('mouseenter', () => {
-        tok.classList.add('active');
+    const codeTokEls = Array.from(document.querySelectorAll('.code-tok'));
+    function applyCodeTokenHighlight(key) {
+      codeTokEls.forEach((el) => el.classList.toggle('active', el.dataset.tok === key));
+      Object.values(colMap).forEach((m) => m.el.classList.remove(m.cls));
+      if (key && I18N[currentLang].tokens[key]) {
         document.getElementById('codeNoteText').textContent = I18N[currentLang].tokens[key];
         const m = colMap[key];
         if (m) m.el.classList.add(m.cls);
-      });
-      tok.addEventListener('mouseleave', () => {
-        tok.classList.remove('active');
+      } else {
         document.getElementById('codeNoteText').textContent = I18N[currentLang].code_note_default;
-        const m = colMap[key];
-        if (m) m.el.classList.remove(m.cls);
+      }
+    }
+
+    codeTokEls.forEach((tok) => {
+      const key = tok.dataset.tok;
+      tok.addEventListener('mouseenter', () => applyCodeTokenHighlight(key));
+      tok.addEventListener('mouseleave', () => applyCodeTokenHighlight(pinnedCodeTok));
+      tok.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pinnedCodeTok = pinnedCodeTok === key ? null : key;
+        applyCodeTokenHighlight(pinnedCodeTok);
       });
     });
 
-    document.getElementById('copyCodeBtn').addEventListener('click', () => {
-      const code = `from numpy import*\nd=gradient\np=argmin([*b"${WEIGHT_STR}"]**c_[11:21]@fft.irfftn(X*d(d(X))).T[:,:3].flat[:57])`;
-      const ta = document.createElement('textarea');
-      ta.value = code;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
+    function showToast(msg) {
       const toast = document.getElementById('toast');
-      toast.textContent = I18N[currentLang].toast_copied;
+      toast.textContent = msg;
       toast.classList.remove('opacity-0');
       setTimeout(() => toast.classList.add('opacity-0'), 1800);
+    }
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+      const code = `from numpy import*\nd=gradient\np=argmin([*b"${WEIGHT_STR}"]**c_[11:21]@fft.irfftn(X*d(d(X))).T[:,:3].flat[:57])`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          throw new Error('fallback');
+        }
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast(I18N[currentLang].toast_copied);
     });
 
     // Full 10x57 Overflow Matrix Canvas
     const matrixCanvas = document.getElementById('weightMatrixCanvas');
     let hoverMatCell = null;
 
+    function getMatrixCellFromEvent(e) {
+      const rect = matrixCanvas.getBoundingClientRect();
+      const padL = 38, padT = 20;
+      const gw = rect.width - padL - 4, gh = rect.height - padT - 4;
+      const mx = e.clientX - rect.left - padL, my = e.clientY - rect.top - padT;
+      if (mx >= 0 && mx < gw && my >= 0 && my < gh) {
+        return {
+          j: Math.min(NUM_FEATURES - 1, Math.floor((mx / gw) * NUM_FEATURES)),
+          r: Math.min(NUM_CLASSES - 1, Math.floor((my / gh) * NUM_CLASSES)),
+        };
+      }
+      return null;
+    }
+
     function renderWeightMatrix() {
       const dpr = window.devicePixelRatio || 1;
       const rect = matrixCanvas.getBoundingClientRect();
-      matrixCanvas.width = Math.max(540, Math.floor(rect.width * dpr));
-      matrixCanvas.height = Math.floor(rect.height * dpr);
+      if (!rect.width || !rect.height) return;
+      matrixCanvas.width = Math.round(rect.width * dpr);
+      matrixCanvas.height = Math.round(rect.height * dpr);
       const ctx = matrixCanvas.getContext('2d');
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const W = rect.width, H = rect.height;
-      const padL = 38, padT = 18;
+      const padL = 38, padT = 20;
       const gw = W - padL - 4, gh = H - padT - 4;
       const cw = gw / NUM_FEATURES, ch = gh / NUM_CLASSES;
+      const topSet = new Set(state.topIndices);
+      const winRow = state.result ? state.result.prediction : -1;
 
       ctx.clearRect(0, 0, W, H);
       ctx.font = '9px "JetBrains Mono", monospace';
@@ -1672,13 +2010,23 @@
       ctx.textBaseline = 'middle';
 
       for (let j = 0; j < NUM_FEATURES; j++) {
-        ctx.fillStyle = hoverMatCell && hoverMatCell.j === j ? '#60A5FA' : '#6B7280';
-        ctx.fillText(WEIGHT_STR[j], padL + j * cw + cw / 2, 9);
+        const isHoverCol = hoverMatCell && hoverMatCell.j === j;
+        const isTop = topSet.has(j);
+        ctx.fillStyle = isHoverCol ? '#FFFFFF' : (isTop ? '#60A5FA' : '#6B7280');
+        ctx.fillText(WEIGHT_STR[j], padL + j * cw + cw / 2, 11);
+        if (isTop) {
+          ctx.fillStyle = '#3B82F6';
+          ctx.beginPath();
+          ctx.arc(padL + j * cw + cw / 2, 3, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       ctx.textAlign = 'right';
       for (let r = 0; r < NUM_CLASSES; r++) {
-        ctx.fillStyle = hoverMatCell && hoverMatCell.r === r ? '#34D399' : '#6B7280';
+        const isWin = r === winRow;
+        const isHoverRow = hoverMatCell && hoverMatCell.r === r;
+        ctx.fillStyle = (isWin || isHoverRow) ? '#34D399' : '#6B7280';
         ctx.fillText(`${r}^${11 + r}`, padL - 5, padT + r * ch + ch / 2);
       }
 
@@ -1694,28 +2042,35 @@
         }
       }
 
+      // Subtle emerald outline around the predicted winning row
+      if (winRow >= 0) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padL + 0.5, padT + winRow * ch + 0.5, gw - 1, ch - 1);
+      }
+
       if (hoverMatCell) {
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(padL + hoverMatCell.j * cw + 0.5, padT + hoverMatCell.r * ch + 0.5, cw - 1, ch - 1);
+        ctx.strokeRect(padL + hoverMatCell.j * cw + 0.5, padT + hoverMatCell.r * ch + 0.5, Math.max(1, cw - 1), Math.max(1, ch - 1));
       }
     }
 
     matrixCanvas.addEventListener('mousemove', (e) => {
-      const rect = matrixCanvas.getBoundingClientRect();
-      const padL = 38, padT = 18;
-      const gw = rect.width - padL - 4, gh = rect.height - padT - 4;
-      const mx = e.clientX - rect.left - padL, my = e.clientY - rect.top - padT;
-      if (mx >= 0 && mx < gw && my >= 0 && my < gh) {
-        const j = Math.min(NUM_FEATURES - 1, Math.floor((mx / gw) * NUM_FEATURES));
-        const r = Math.min(NUM_CLASSES - 1, Math.floor((my / gh) * NUM_CLASSES));
-        hoverMatCell = { r, j };
-        renderWeightMatrix();
-        const ch = WEIGHT_STR[j], code = WEIGHT_STR.charCodeAt(j), exp = 11 + r;
-        const contrib = state.result ? ` · W·f = ${(W_FLOAT[r][j] * state.result.features[j]).toExponential(2)}` : '';
-        document.getElementById('matrixReadout').textContent =
-          `Digit ${r} · '${ch}' (${code})^${exp} = ${W_BIGINT[r][j].toString()}${contrib}`;
-      }
+      const cell = getMatrixCellFromEvent(e);
+      if (!cell) return;
+      hoverMatCell = cell;
+      renderWeightMatrix();
+      const { r, j } = cell;
+      const ch = WEIGHT_STR[j], code = WEIGHT_STR.charCodeAt(j), exp = 11 + r;
+      const contrib = state.result ? ` · W·f = ${(W_FLOAT[r][j] * state.result.features[j]).toExponential(2)}` : '';
+      const prefix = currentLang === 'zh' ? `数字 ${r} · 特征 #${j}` : `Digit ${r} · f[${j}]`;
+      document.getElementById('matrixReadout').textContent =
+        `${prefix} · '${ch}' (${code})^${exp} = ${W_BIGINT[r][j].toString()}${contrib}`;
+    });
+    matrixCanvas.addEventListener('click', (e) => {
+      const cell = getMatrixCellFromEvent(e);
+      if (cell) openFeatureModal(cell.j);
     });
     matrixCanvas.addEventListener('mouseleave', () => {
       hoverMatCell = null;
@@ -1888,6 +2243,92 @@
       }
     }
 
+    function renderContribChart(idx) {
+      const dict = I18N[currentLang];
+      const ch = WEIGHT_STR[idx];
+      const code = WEIGHT_STR.charCodeAt(idx);
+      const fVal = state.result ? state.result.features[idx] : 0;
+      const winDigit = state.result ? state.result.prediction : -1;
+
+      modalContribReadout.textContent = dict.modal_contrib_hint;
+      modalContribChart.innerHTML = '';
+
+      if (!state.result) {
+        const empty = document.createElement('div');
+        empty.className = 'py-4 text-center text-[11px] font-mono text-gray-500';
+        empty.textContent = dict.modal_contrib_empty;
+        modalContribChart.appendChild(empty);
+        return;
+      }
+
+      // Vote = -W[d, idx] * f[idx] so positive (right/blue) supports winning in argmin(W @ f)
+      const votes = new Float64Array(NUM_CLASSES);
+      let maxAbs = 1e-9;
+      for (let d = 0; d < NUM_CLASSES; d++) {
+        votes[d] = -W_FLOAT[d][idx] * fVal;
+        if (Math.abs(votes[d]) > maxAbs) maxAbs = Math.abs(votes[d]);
+      }
+
+      for (let d = 0; d < NUM_CLASSES; d++) {
+        const vote = votes[d];
+        const norm = vote / maxAbs; // -1 .. +1
+        const pct = Math.min(100, Math.abs(norm) * 100);
+        const isPos = vote >= 0;
+        const isWin = d === winDigit;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 px-1.5 py-0.5 rounded hover:bg-panel/70 transition cursor-default font-mono text-[11px]';
+
+        const digitLabel = document.createElement('span');
+        digitLabel.className = isWin
+          ? 'w-4 font-bold text-winLight shrink-0'
+          : 'w-4 font-medium text-gray-400 shrink-0';
+        digitLabel.textContent = d;
+
+        // Diverging center-zero bar track
+        const track = document.createElement('div');
+        track.className = 'relative flex-1 h-3 rounded bg-panel/80 border border-borderline overflow-hidden';
+
+        const mid = document.createElement('div');
+        mid.className = 'absolute left-1/2 top-0 bottom-0 w-px bg-gray-600/60';
+        track.appendChild(mid);
+
+        const fill = document.createElement('div');
+        fill.className = isPos
+          ? (isWin ? 'absolute top-0 bottom-0 bg-win rounded-r' : 'absolute top-0 bottom-0 bg-pos/80 rounded-r')
+          : 'absolute top-0 bottom-0 bg-neg/80 rounded-l';
+        if (isPos) {
+          fill.style.left = '50%';
+          fill.style.width = `${(pct / 2).toFixed(1)}%`;
+        } else {
+          fill.style.right = '50%';
+          fill.style.width = `${(pct / 2).toFixed(1)}%`;
+        }
+        track.appendChild(fill);
+
+        const valLabel = document.createElement('span');
+        valLabel.className = `w-14 text-right tabular-nums text-[10px] shrink-0 ${isPos ? (isWin ? 'text-winLight font-semibold' : 'text-posLight') : 'text-negLight'}`;
+        valLabel.textContent = (norm >= 0 ? '+' : '') + norm.toFixed(2);
+
+        row.appendChild(digitLabel);
+        row.appendChild(track);
+        row.appendChild(valLabel);
+
+        row.addEventListener('mouseenter', () => {
+          const exp = 11 + d;
+          const wf = (W_FLOAT[d][idx] * fVal).toExponential(2);
+          modalContribReadout.textContent = currentLang === 'zh'
+            ? `数字 ${d} · '${ch}'(${code})^${exp} = ${W_BIGINT[d][idx].toString()} · w·f=${wf}`
+            : `Digit ${d} · '${ch}'(${code})^${exp} = ${W_BIGINT[d][idx].toString()} · w·f=${wf}`;
+        });
+        row.addEventListener('mouseleave', () => {
+          modalContribReadout.textContent = dict.modal_contrib_hint;
+        });
+
+        modalContribChart.appendChild(row);
+      }
+    }
+
     function renderFeatureModal() {
       const idx = modalState.featIdx;
       const dict = I18N[currentLang];
@@ -1896,7 +2337,7 @@
       const code = WEIGHT_STR.charCodeAt(idx);
       const fVal = state.result ? state.result.features[idx] : 0;
 
-      document.getElementById('modalFeatTitle').textContent = `Feature #${idx}`;
+      document.getElementById('modalFeatTitle').textContent = currentLang === 'zh' ? `特征 #${idx}` : `Feature #${idx}`;
       document.getElementById('modalCoordBadge').textContent = `a=${meta.a}, b=${meta.b}, c=${meta.c}, d=${meta.d}`;
       document.getElementById('modalAsciiBadge').textContent = `'${ch}' (${code})`;
       document.getElementById('modalHeaderSub').textContent = `fft.irfftn(X*d(d(X)))[${meta.d}, ${meta.c}, ${meta.b}, ${meta.a}] → .T[:,:3].flat[${idx}]`;
@@ -1974,10 +2415,23 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (!modalState.open) return;
-      if (e.key === 'Escape') closeFeatureModal();
-      else if (e.key === 'ArrowLeft') stepFeatureModal(-1);
-      else if (e.key === 'ArrowRight') stepFeatureModal(1);
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (modalState.open) {
+        if (e.key === 'Escape') closeFeatureModal();
+        else if (e.key === 'ArrowLeft') stepFeatureModal(-1);
+        else if (e.key === 'ArrowRight') stepFeatureModal(1);
+        return;
+      }
+      if (e.key >= '0' && e.key <= '9' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        drawPreset(Number(e.key), true);
+      } else if ((e.key === 'z' || e.key === 'Z') && (!e.altKey)) {
+        if (e.ctrlKey || e.metaKey || !e.shiftKey) {
+          e.preventDefault();
+          undoLastAction();
+        }
+      } else if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        clearPad(true);
+      }
     });
 
     // =========================================================================
@@ -1985,14 +2439,22 @@
     // =========================================================================
     window.addEventListener('resize', () => {
       renderWeightMatrix();
+      requestGraphRedraw();
       if (modalState.open) renderZoomCanvas();
     });
 
     window.onload = function () {
-      setLanguage('en');
+      let initialLang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+      try {
+        const paramLang = new URLSearchParams(window.location.search).get('lang');
+        const savedLang = localStorage.getItem('smnist_lang');
+        if (paramLang === 'zh' || paramLang === 'en') initialLang = paramLang;
+        else if (savedLang === 'zh' || savedLang === 'en') initialLang = savedLang;
+      } catch (_) {}
+      setLanguage(initialLang, false);
       renderWeightMatrix();
-      drawPreset(7); // Initialize with crisp handwritten 7
-      requestAnimationFrame(animLoop);
+      drawPreset(7, false); // Initialize with crisp handwritten 7
+      ensureGraphLoop();
     };
   </script>
 </body>
