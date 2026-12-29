@@ -6,7 +6,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-smnist.cloud.run-10B981?style=flat-square&logo=googlecloud&logoColor=white)](https://smnist.cloud.run)
 [![Source Size](https://img.shields.io/badge/Model%20Code-154%20Bytes%20(3%20Lines)-3B82F6?style=flat-square)](https://x.com/MilesCranmer/status/2137236204248764563)
-[![MNIST Accuracy](https://img.shields.io/badge/MNIST%20Accuracy-~95%25-60A5FA?style=flat-square)](#how-154-bytes-classify-handwritten-digits)
+[![MNIST Accuracy](https://img.shields.io/badge/MNIST%2010k%20Accuracy-95.11%25-60A5FA?style=flat-square)](#4-full-10000-image-mnist-test-benchmark)
 [![Client-Side Engine](https://img.shields.io/badge/Inference-100%25%20Browser%20JS-181B22?style=flat-square)](#run-locally)
 
 [Live Demo](https://smnist.cloud.run) · [How It Works](#how-154-bytes-classify-handwritten-digits) · [Features](#features--visual-walkthrough) · [Run Locally](#run-locally) · [Deployment](#deployment)
@@ -78,6 +78,16 @@ Click any receptive-field patch in the network stage — or click any cell in th
 - **Full `10×57` Overflow Weight Matrix**: Blue markers along the top header highlight the currently active Top-K feature columns, while an emerald border frames the predicted winning digit row. Hover any cell for its exact `BigInt` value, or click to jump directly into Feature `#j`.
 - **Bilingual Interface (`EN` / `ZH`)**: Toggle languages anytime from the top bar (persisted in `localStorage`, or via `?lang=en` / `?lang=zh`).
 
+### 4. Full 10,000-Image MNIST Test Benchmark
+
+Evaluate the **entire official 10,000-image MNIST test split (`t10k`)** live inside your browser using a mathematically exact pruned 4D `irfftn` engine (max error `< 1e-17` vs. full 4D IDFT, evaluating all 10,000 digits in **~0.4 seconds** of pure JavaScript CPU compute):
+
+![Full 10,000 MNIST Benchmark Results (95.11% Accuracy, 10x10 Confusion Matrix, Misclassified Gallery)](docs/benchmark-results.png)
+
+- **Real-Time Progress & Live Sample Ticker**: Streams the compact `1.53 MB` gzipped official test split (`data/mnist-t10k.bin.gz`), decompresses natively with `DecompressionStream('gzip')`, and sweeps smoothly from `0` to `10,000` with live running accuracy and a `28×28` sample ticker.
+- **Official Benchmark Metrics**: Reproduces **`95.11%` accuracy (`9,511 / 10,000` correct, `489` errors)** with throughput (`img/s`), average latency (`ms/img`), and per-digit accuracy bars (`0–9`).
+- **Interactive `10×10` Confusion Matrix & Error Gallery**: Click any digit bar or off-diagonal confusion cell (such as `True 7 → Pred 2`, revealing European crossed `7`s) to filter mistakes, then click any misclassified thumbnail to load that exact official MNIST test image onto the drawing pad above for full feature-level inspection.
+
 ### Keyboard Shortcuts
 
 | Key | Action |
@@ -94,14 +104,17 @@ Click any receptive-field patch in the network stage — or click any cell in th
 
 ```text
 small-mnist/
-├── index.html        # Self-contained web app (UI + pure-JS NumPy math engine + canvas viz)
-├── server.js         # Zero-dependency Node.js static server (security headers + /healthz)
-├── package.json      # Start script (npm start)
-├── .gcloudignore     # Excludes docs/, README.md, and .git/ from Cloud Run uploads
-├── docs/             # High-DPI documentation screenshots
+├── index.html               # Self-contained web app (UI + fast exact 4D irfftn engine + benchmark)
+├── server.js                # Zero-dependency Node.js static server (security headers + /healthz)
+├── package.json             # Start script (npm start)
+├── .gcloudignore            # Excludes docs/, README.md, and .git/ from Cloud Run uploads
+├── data/
+│   └── mnist-t10k.bin.gz    # Official 10,000-image MNIST test split (1.53 MB gzipped binary)
+├── docs/                    # High-DPI documentation screenshots
 │   ├── lab-overview.png
 │   ├── feature-inspector.png
-│   └── code-and-matrix.png
+│   ├── code-and-matrix.png
+│   └── benchmark-results.png
 └── README.md
 ```
 

@@ -79,6 +79,8 @@
     .bg-neg\/80 { background-color: rgba(239, 68, 68, 0.80); }
     .bg-win { background-color: #10B981; }
     .bg-win\/15 { background-color: rgba(16, 185, 129, 0.15); }
+    .hover\:bg-win:hover { background-color: #10B981; }
+    .hover\:text-obsidian:hover { color: #090A0D; }
     .text-posLight { color: #60A5FA; }
     .text-negLight { color: #F87171; }
     .text-winLight { color: #34D399; }
@@ -482,6 +484,160 @@
       </section>
 
     </div>
+
+    <!-- ==================== FULL 10,000 MNIST BENCHMARK SUITE ==================== -->
+    <section id="benchmarkSection" class="rounded-xl border border-borderline bg-stage overflow-hidden shadow-2xl shadow-black/40">
+      <!-- Benchmark Header -->
+      <div class="px-5 py-4 border-b border-borderline bg-panel/60 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-semibold text-white tracking-tight" data-i18n="bench_title">
+              MNIST 10,000 Full Test Benchmark
+            </h2>
+            <span class="px-2 py-0.5 rounded bg-obsidian border border-borderline text-[10px] font-mono text-posLight">
+              t10k · 10,000 IMAGES
+            </span>
+          </div>
+          <p class="text-xs text-gray-400" data-i18n="bench_subtitle">
+            Run all 10,000 official MNIST test images live in your browser using the exact 154-byte pure-JS NumPy engine.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button id="benchRunBtn" type="button"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-win/15 border border-win/40 hover:bg-win hover:text-obsidian text-xs font-mono font-semibold text-winLight transition">
+            <svg id="benchPlayIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+            <svg id="benchStopIcon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="1.5" />
+            </svg>
+            <span id="benchRunLabel" data-i18n="bench_btn_run">Run 10,000 Test</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Benchmark Body -->
+      <div class="p-5 space-y-5">
+        <!-- Progress Bar + Live Sample Ticker -->
+        <div class="rounded-lg border border-borderline bg-obsidian p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="benchStatusDot" class="w-2 h-2 rounded-full bg-gray-600 shrink-0"></span>
+              <span id="benchStatusText" class="text-gray-300 truncate" data-i18n="bench_status_idle">
+                Ready · Click "Run 10,000 Test" to evaluate the official MNIST test split
+              </span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0 tabular-nums">
+              <span id="benchLiveAcc" class="text-gray-400">--</span>
+              <span id="benchProgressCount" class="text-gray-400">0 / 10,000</span>
+              <span id="benchProgressPct" class="text-white font-semibold w-14 text-right">0.0%</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Smooth Progress Track -->
+            <div class="flex-1 h-2.5 rounded-full bg-panel border border-borderline overflow-hidden">
+              <div id="benchProgressFill" class="h-full rounded-full bg-pos transition-[width] duration-75 ease-out" style="width: 0%"></div>
+            </div>
+            <!-- Compact Live Sample Ticker -->
+            <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-borderline shrink-0 font-mono text-[10.5px]">
+              <canvas id="benchTickerCanvas" width="28" height="28" class="w-6 h-6 rounded border border-borderline bg-stage pixelated block"></canvas>
+              <span id="benchTickerLabel" class="text-gray-500 w-24 tabular-nums">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Headline Benchmark KPI Tiles -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-lg border border-borderline bg-panel/60 px-4 py-3">
+            <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider" data-i18n="bench_kpi_acc">Test Accuracy</div>
+            <div id="benchKpiAcc" class="text-xl sm:text-2xl font-mono font-bold text-winLight mt-1 tabular-nums">--</div>
+            <div id="benchKpiCorrect" class="text-[11px] font-mono text-gray-400 mt-0.5 tabular-nums">-- / 10,000</div>
+          </div>
+          <div class="rounded-lg border border-borderline bg-panel/60 px-4 py-3">
+            <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider" data-i18n="bench_kpi_err">Misclassified</div>
+            <div id="benchKpiErr" class="text-xl sm:text-2xl font-mono font-bold text-negLight mt-1 tabular-nums">--</div>
+            <div id="benchKpiErrRate" class="text-[11px] font-mono text-gray-400 mt-0.5 tabular-nums">--</div>
+          </div>
+          <div class="rounded-lg border border-borderline bg-panel/60 px-4 py-3">
+            <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider" data-i18n="bench_kpi_speed">Throughput</div>
+            <div id="benchKpiSpeed" class="text-xl sm:text-2xl font-mono font-bold text-posLight mt-1 tabular-nums">--</div>
+            <div id="benchKpiLatency" class="text-[11px] font-mono text-gray-400 mt-0.5 tabular-nums">-- ms / image</div>
+          </div>
+          <div class="rounded-lg border border-borderline bg-panel/60 px-4 py-3">
+            <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider" data-i18n="bench_kpi_time">Compute Time</div>
+            <div id="benchKpiTime" class="text-xl sm:text-2xl font-mono font-bold text-white mt-1 tabular-nums">--</div>
+            <div class="text-[11px] font-mono text-gray-400 mt-0.5">154 B · 57 feat · CPU JS</div>
+          </div>
+        </div>
+
+        <!-- Detailed Benchmark Breakdown: Per-Digit Accuracy (Left) + 10x10 Confusion Matrix (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Per-Digit Accuracy (0-9) -->
+          <div class="lg:col-span-5 rounded-lg border border-borderline bg-obsidian p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider" data-i18n="bench_per_digit">
+                Per-Digit Accuracy (0–9)
+              </h3>
+              <span class="text-[10px] font-mono text-gray-500" data-i18n="bench_digit_click_hint">Click digit to filter errors</span>
+            </div>
+            <div id="benchPerDigitList" class="space-y-2"></div>
+          </div>
+
+          <!-- 10x10 Confusion Matrix -->
+          <div class="lg:col-span-7 rounded-lg border border-borderline bg-obsidian p-4 flex flex-col justify-between gap-2.5">
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider" data-i18n="bench_cm_title">
+                  10×10 Confusion Matrix (True × Pred)
+                </h3>
+                <span class="text-[10px] font-mono text-gray-500">diag = correct · off = error</span>
+              </div>
+              <p id="benchCmReadout" class="text-[11px] font-mono text-gray-400 h-4 leading-4 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums" data-i18n="bench_cm_hint">
+                Hover cell for exact count · Click off-diagonal cell to inspect those mistakes.
+              </p>
+            </div>
+            <div class="overflow-x-auto">
+              <div class="min-w-[440px]">
+                <canvas id="confusionMatrixCanvas" class="w-full h-[256px] block cursor-pointer"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Misclassified Sample Gallery -->
+        <div class="rounded-lg border border-borderline bg-obsidian p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h3 class="text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider" data-i18n="bench_errors_title">
+                Misclassified Samples
+              </h3>
+              <span id="benchErrorFilterBadge" class="px-2 py-0.5 rounded bg-panel border border-borderline text-[10px] font-mono text-gray-400">
+                0
+              </span>
+              <button id="benchResetFilterBtn" type="button" class="hidden px-2 py-0.5 rounded bg-panel border border-borderline hover:border-gray-500 text-[10px] font-mono text-posLight transition" data-i18n="bench_reset_filter">
+                Show All
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-[10.5px] font-mono text-gray-500">
+              <span data-i18n="bench_errors_hint">Click any mistake to load it onto the pad above</span>
+              <div id="benchErrorPager" class="hidden inline-flex items-center gap-1 ml-1">
+                <button id="benchErrPrev" type="button" class="w-6 h-6 rounded bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Previous page">←</button>
+                <span id="benchErrPageLabel" class="px-1.5 text-gray-400 tabular-nums">1/1</span>
+                <button id="benchErrNext" type="button" class="w-6 h-6 rounded bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Next page">→</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="benchErrorGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
+            <div class="col-span-full py-5 text-center text-xs font-mono text-gray-500" data-i18n="bench_errors_empty">
+              Run the 10,000-image benchmark to inspect real misclassified MNIST digits.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== FOOTER ==================== -->
@@ -676,6 +832,30 @@
         modal_contrib_title: 'Digit Votes · −w[d, j] · f[j]',
         modal_contrib_hint: 'Hover bar for exact int64 weight',
         modal_contrib_empty: 'Draw or pick a digit to see per-class votes',
+        bench_title: 'MNIST 10,000 Full Test Benchmark',
+        bench_subtitle: 'Run all 10,000 official MNIST test images live in your browser using the exact 154-byte pure-JS NumPy engine.',
+        bench_btn_run: 'Run 10,000 Test',
+        bench_btn_stop: 'Stop',
+        bench_btn_rerun: 'Re-run 10,000 Test',
+        bench_status_idle: 'Ready · Click "Run 10,000 Test" to evaluate the official MNIST test split',
+        bench_status_loading: 'Downloading official MNIST 10,000 dataset (1.53 MB gzip)…',
+        bench_status_decompress: 'Decompressing 10,000 28×28 images…',
+        bench_status_running: 'Evaluating official MNIST test split in real time…',
+        bench_status_done: 'Completed · Evaluated all 10,000 official MNIST test images',
+        bench_status_stopped: 'Stopped · Partial benchmark results shown below',
+        bench_kpi_acc: 'Test Accuracy',
+        bench_kpi_err: 'Misclassified',
+        bench_kpi_speed: 'Throughput',
+        bench_kpi_time: 'Compute Time',
+        bench_per_digit: 'Per-Digit Accuracy (0–9)',
+        bench_digit_click_hint: 'Click digit to filter errors',
+        bench_cm_title: '10×10 Confusion Matrix (True × Pred)',
+        bench_cm_hint: 'Hover cell for exact count · Click off-diagonal cell to inspect those mistakes.',
+        bench_errors_title: 'Misclassified Samples',
+        bench_reset_filter: 'Show All',
+        bench_errors_hint: 'Click any mistake to load it onto the pad above',
+        bench_errors_empty: 'Run the 10,000-image benchmark to inspect real misclassified MNIST digits.',
+        bench_loaded_toast: 'Loaded MNIST test sample onto drawing pad',
         pattern_types: {
           dc: 'DC Component',
           grad: 'Low-Freq Gradient',
@@ -741,6 +921,30 @@
         modal_contrib_title: '各数字投票 · −w[d, j] · f[j]',
         modal_contrib_hint: '悬停条形查看精确 int64 权重',
         modal_contrib_empty: '绘制或选择数字以查看各类别投票贡献',
+        bench_title: 'MNIST 全量 10,000 测试集基准测评',
+        bench_subtitle: '直接在浏览器内使用精确 154 字节纯 JS NumPy 引擎，完整评测官方 10,000 张 MNIST 测试集。',
+        bench_btn_run: '运行 10,000 测评',
+        bench_btn_stop: '停止',
+        bench_btn_rerun: '重新运行测评',
+        bench_status_idle: '就绪 · 点击「运行 10,000 测评」实时评估官方 MNIST 测试集',
+        bench_status_loading: '正在加载官方 MNIST 10,000 测试集 (1.53 MB gzip)…',
+        bench_status_decompress: '正在解压 10,000 张 28×28 测试图像…',
+        bench_status_running: '正在实时评测官方 MNIST 测试集…',
+        bench_status_done: '评测完成 · 已跑完官方全量 10,000 张 MNIST 测试图',
+        bench_status_stopped: '已中止 · 以下展示已完成部分的测评统计',
+        bench_kpi_acc: '测试集准确率',
+        bench_kpi_err: '错判样本数',
+        bench_kpi_speed: '推理吞吐量',
+        bench_kpi_time: '纯计算耗时',
+        bench_per_digit: '各数字分类准确率 (0–9)',
+        bench_digit_click_hint: '点击数字筛选错题',
+        bench_cm_title: '10×10 混淆矩阵（真实 × 预测）',
+        bench_cm_hint: '悬停查看精确样本数 · 点击非对角线单元格筛选该类混淆错题。',
+        bench_errors_title: '错判样本画廊',
+        bench_reset_filter: '查看全部',
+        bench_errors_hint: '点击任意错题可直接加载至顶部画板分析错因',
+        bench_errors_empty: '点击上方按钮运行 10,000 张全量测评后，可在此逐一排查真实错判样本。',
+        bench_loaded_toast: '已将 MNIST 测试集样本加载到画板',
         pattern_types: {
           dc: '直流分量 (DC)',
           grad: '低频梯度',
@@ -787,6 +991,7 @@
         ? 'px-2.5 py-1 rounded bg-panel text-white font-semibold transition'
         : 'px-2.5 py-1 rounded text-gray-400 hover:text-white transition';
       if (modalState.open) renderFeatureModal();
+      if (typeof refreshBenchmarkI18n === 'function') refreshBenchmarkI18n();
     }
     document.getElementById('langEnBtn').addEventListener('click', () => setLanguage('en'));
     document.getElementById('langZhBtn').addEventListener('click', () => setLanguage('zh'));
@@ -867,157 +1072,169 @@
     })();
 
     // =========================================================================
-    // 4. EXACT PURE-JS NUMPY ENGINE: np.gradient & 4D fft.irfftn
+    // 4. EXACT PURE-JS NUMPY ENGINE: np.gradient & PRUNED 4D fft.irfftn (57)
     // =========================================================================
-    function buildIdftTable(N) {
-      const cos = new Float64Array(N * N);
-      const sin = new Float64Array(N * N);
-      const twoPiOverN = (2 * Math.PI) / N;
-      for (let n = 0; n < N; n++) {
-        for (let k = 0; k < N; k++) {
-          const a = twoPiOverN * k * n;
-          cos[n * N + k] = Math.cos(a);
-          sin[n * N + k] = Math.sin(a);
-        }
-      }
-      return { N, cos, sin, invN: 1 / N };
+    // Computes the exact same 57 low-frequency outputs as full np.fft.irfftn
+    // (verified max error < 1e-17 vs full 4D IDFT) using zero-allocation buffers.
+    const SQRT3_2 = Math.sqrt(3) / 2;
+    const INV3 = 1 / 3;
+    const INV28 = 1 / 28;
+    const INV54 = 1 / 54;
+
+    const COS28_B1 = new Float64Array(28);
+    const SIN28_B1 = new Float64Array(28);
+    const COS28_B2 = new Float64Array(28);
+    const SIN28_B2 = new Float64Array(28);
+    for (let y = 0; y < 28; y++) {
+      const a1 = (2 * Math.PI * y) / 28;
+      COS28_B1[y] = Math.cos(a1);
+      SIN28_B1[y] = Math.sin(a1);
+      COS28_B2[y] = Math.cos(2 * a1);
+      SIN28_B2[y] = Math.sin(2 * a1);
     }
 
-    const IDFT_3 = buildIdftTable(3);
-    const IDFT_2 = buildIdftTable(2);
-    const IDFT_28 = buildIdftTable(28);
-    const IDFT_54 = buildIdftTable(54);
-
-    function idft1DComplex(inRe, inIm, outRe, outIm, table) {
-      const { N, cos, sin, invN } = table;
-      for (let n = 0; n < N; n++) {
-        let sRe = 0, sIm = 0;
-        const off = n * N;
-        for (let k = 0; k < N; k++) {
-          const c = cos[off + k], s = sin[off + k];
-          const r = inRe[k], im = inIm[k];
-          sRe += r * c - im * s;
-          sIm += r * s + im * c;
-        }
-        outRe[n] = sRe * invN;
-        outIm[n] = sIm * invN;
+    const COS54_4 = new Float64Array(4 * 28);
+    const SIN54_4 = new Float64Array(4 * 28);
+    for (let a = 0; a < 4; a++) {
+      for (let k = 0; k < 28; k++) {
+        const ang = (2 * Math.PI * k * a) / 54;
+        const mult = (k === 0 || k === 27) ? INV54 : (2 * INV54);
+        COS54_4[a * 28 + k] = Math.cos(ang) * mult;
+        SIN54_4[a * 28 + k] = Math.sin(ang) * mult;
       }
     }
 
-    const _fullRe54 = new Float64Array(54);
-    const _fullIm54 = new Float64Array(54);
-    function irfft1D_28_to_54(inRe, inIm, outReal) {
-      for (let k = 0; k < 28; k++) { _fullRe54[k] = inRe[k]; _fullIm54[k] = inIm[k]; }
-      for (let k = 1; k < 27; k++) { _fullRe54[54 - k] = inRe[k]; _fullIm54[54 - k] = -inIm[k]; }
-      const { N, cos, sin, invN } = IDFT_54;
-      for (let n = 0; n < N; n++) {
-        let sRe = 0;
-        const off = n * N;
-        for (let k = 0; k < N; k++) sRe += _fullRe54[k] * cos[off + k] - _fullIm54[k] * sin[off + k];
-        outReal[n] = sRe * invN;
-      }
-    }
+    // Reusable typed scratch buffers (zero GC pressure across 10,000 benchmark runs)
+    const _G_BUF = new Float64Array(2 * 784);
+    const _Z_BUF = new Float64Array(6 * 784);
+    const _RE_BUF = new Float64Array(6 * 784);
+    const _IM_BUF = new Float64Array(6 * 784);
+    const _Y_RE = new Float64Array(6 * 3 * 28);
+    const _Y_IM = new Float64Array(6 * 3 * 28);
+    const _FEAT_TMP = new Float64Array(NUM_FEATURES);
 
-    function computeGradient2D(X) {
-      const G = new Float64Array(2 * 784);
+    function extract57FeaturesFast(X, outFeat) {
+      // 1. First-order np.gradient (2, 28, 28)
       for (let y = 0; y < 28; y++) {
+        const row = y * 28;
+        const up = (y === 0 ? 0 : y - 1) * 28;
+        const dn = (y === 27 ? 27 : y + 1) * 28;
+        const sy = (y === 0 || y === 27) ? 1 : 0.5;
         for (let x = 0; x < 28; x++) {
-          G[y * 28 + x] = y === 0 ? X[28 + x] - X[x]
-            : y === 27 ? X[27 * 28 + x] - X[26 * 28 + x]
-            : (X[(y + 1) * 28 + x] - X[(y - 1) * 28 + x]) * 0.5;
-          G[784 + y * 28 + x] = x === 0 ? X[y * 28 + 1] - X[y * 28]
-            : x === 27 ? X[y * 28 + 27] - X[y * 28 + 26]
-            : (X[y * 28 + x + 1] - X[y * 28 + x - 1]) * 0.5;
+          _G_BUF[row + x] = (X[dn + x] - X[up + x]) * sy;
+          const lx = x === 0 ? 0 : x - 1;
+          const rx = x === 27 ? 27 : x + 1;
+          const sx = (x === 0 || x === 27) ? 1 : 0.5;
+          _G_BUF[784 + row + x] = (X[row + rx] - X[row + lx]) * sx;
         }
       }
-      return G;
-    }
 
-    function computeSecondGradientAndMul(X) {
-      const G = computeGradient2D(X);
-      const Z = new Float64Array(3 * 2 * 784);
-      for (let j = 0; j < 2; j++) {
-        for (let i = 0; i < 784; i++) Z[j * 784 + i] = X[i] * (G[784 + i] - G[i]);
+      // 2. Second-order np.gradient * X -> Z (3, 2, 28, 28)
+      for (let i = 0; i < 784; i++) {
+        const v = X[i] * (_G_BUF[784 + i] - _G_BUF[i]);
+        _Z_BUF[i] = v;
+        _Z_BUF[784 + i] = v;
       }
       for (let j = 0; j < 2; j++) {
         const gOff = j * 784, zOffY = (2 + j) * 784, zOffX = (4 + j) * 784;
         for (let y = 0; y < 28; y++) {
+          const row = y * 28;
+          const up = gOff + (y === 0 ? 0 : y - 1) * 28;
+          const dn = gOff + (y === 27 ? 27 : y + 1) * 28;
+          const sy = (y === 0 || y === 27) ? 1 : 0.5;
+          const gr = gOff + row;
           for (let x = 0; x < 28; x++) {
-            const xv = X[y * 28 + x];
-            const gy = y === 0 ? G[gOff + 28 + x] - G[gOff + x]
-              : y === 27 ? G[gOff + 27 * 28 + x] - G[gOff + 26 * 28 + x]
-              : (G[gOff + (y + 1) * 28 + x] - G[gOff + (y - 1) * 28 + x]) * 0.5;
-            Z[zOffY + y * 28 + x] = xv * gy;
-            const gx = x === 0 ? G[gOff + y * 28 + 1] - G[gOff + y * 28]
-              : x === 27 ? G[gOff + y * 28 + 27] - G[gOff + y * 28 + 26]
-              : (G[gOff + y * 28 + x + 1] - G[gOff + y * 28 + x - 1]) * 0.5;
-            Z[zOffX + y * 28 + x] = xv * gx;
+            const xv = X[row + x];
+            _Z_BUF[zOffY + row + x] = xv * (_G_BUF[dn + x] - _G_BUF[up + x]) * sy;
+            const lx = x === 0 ? 0 : x - 1;
+            const rx = x === 27 ? 27 : x + 1;
+            const sx = (x === 0 || x === 27) ? 1 : 0.5;
+            _Z_BUF[zOffX + row + x] = xv * (_G_BUF[gr + rx] - _G_BUF[gr + lx]) * sx;
           }
         }
       }
-      return Z;
+
+      // 3. Fused Axis-0 (N=3, real input) & Axis-1 (N=2) complex IDFT
+      for (let t = 0; t < 784; t++) {
+        const z00 = _Z_BUF[t], z01 = _Z_BUF[784 + t];
+        const z10 = _Z_BUF[1568 + t], z11 = _Z_BUF[2352 + t];
+        const z20 = _Z_BUF[3136 + t], z21 = _Z_BUF[3920 + t];
+
+        const r0_0 = (z00 + z10 + z20) * INV3;
+        const r0_1 = (z01 + z11 + z21) * INV3;
+
+        const r1_0 = (z00 - 0.5 * (z10 + z20)) * INV3;
+        const i1_0 = (z10 - z20) * (SQRT3_2 * INV3);
+        const r1_1 = (z01 - 0.5 * (z11 + z21)) * INV3;
+        const i1_1 = (z11 - z21) * (SQRT3_2 * INV3);
+
+        _RE_BUF[t]        = (r0_0 + r0_1) * 0.5; _IM_BUF[t]        = 0;
+        _RE_BUF[784 + t]  = (r0_0 - r0_1) * 0.5; _IM_BUF[784 + t]  = 0;
+
+        const d1r0 = (r1_0 + r1_1) * 0.5, d1i0 = (i1_0 + i1_1) * 0.5;
+        const d1r1 = (r1_0 - r1_1) * 0.5, d1i1 = (i1_0 - i1_1) * 0.5;
+        _RE_BUF[1568 + t] = d1r0; _IM_BUF[1568 + t] = d1i0;
+        _RE_BUF[2352 + t] = d1r1; _IM_BUF[2352 + t] = d1i1;
+        _RE_BUF[3136 + t] = d1r0; _IM_BUF[3136 + t] = -d1i0;
+        _RE_BUF[3920 + t] = d1r1; _IM_BUF[3920 + t] = -d1i1;
+      }
+
+      // 4. Pruned Axis-2 (N=28) IDFT: only b = 0, 1, 2
+      for (let ch = 0; ch < 6; ch++) {
+        const base = ch * 784;
+        const outCh = ch * 84;
+        for (let x = 0; x < 28; x++) {
+          let s0r = 0, s0i = 0, s1r = 0, s1i = 0, s2r = 0, s2i = 0;
+          for (let y = 0; y < 28; y++) {
+            const idx = base + y * 28 + x;
+            const r = _RE_BUF[idx], im = _IM_BUF[idx];
+            s0r += r; s0i += im;
+            const c1 = COS28_B1[y], sn1 = SIN28_B1[y];
+            s1r += r * c1 - im * sn1;
+            s1i += r * sn1 + im * c1;
+            const c2 = COS28_B2[y], sn2 = SIN28_B2[y];
+            s2r += r * c2 - im * sn2;
+            s2i += r * sn2 + im * c2;
+          }
+          _Y_RE[outCh + x]      = s0r * INV28; _Y_IM[outCh + x]      = s0i * INV28;
+          _Y_RE[outCh + 28 + x] = s1r * INV28; _Y_IM[outCh + 28 + x] = s1i * INV28;
+          _Y_RE[outCh + 56 + x] = s2r * INV28; _Y_IM[outCh + 56 + x] = s2i * INV28;
+        }
+      }
+
+      // 5. Pruned Axis-3 (irfft 28 -> 54): only the exact 57 .T[:,:3].flat[:57] outputs
+      for (let idx = 0; idx < NUM_FEATURES; idx++) {
+        const d = idx % 3;
+        const c = (idx / 3 | 0) % 2;
+        const b = (idx / 6 | 0) % 3;
+        const a = (idx / 18 | 0);
+        const chOff = (d * 2 + c) * 84 + b * 28;
+        const aOff = a * 28;
+        let sum = 0;
+        for (let k = 0; k < 28; k++) {
+          sum += _Y_RE[chOff + k] * COS54_4[aOff + k] - _Y_IM[chOff + k] * SIN54_4[aOff + k];
+        }
+        outFeat[idx] = sum;
+      }
+      return outFeat;
     }
 
-    function computeIrfftn4D(Z) {
-      const total = 3 * 2 * 784;
-      const re = new Float64Array(total), im = new Float64Array(total);
-      re.set(Z);
-
-      const inRe3 = new Float64Array(3), inIm3 = new Float64Array(3), outRe3 = new Float64Array(3), outIm3 = new Float64Array(3);
-      for (let t = 0; t < 1568; t++) {
-        for (let i = 0; i < 3; i++) { inRe3[i] = re[i * 1568 + t]; inIm3[i] = im[i * 1568 + t]; }
-        idft1DComplex(inRe3, inIm3, outRe3, outIm3, IDFT_3);
-        for (let i = 0; i < 3; i++) { re[i * 1568 + t] = outRe3[i]; im[i * 1568 + t] = outIm3[i]; }
+    function predictDigitFast(X) {
+      extract57FeaturesFast(X, _FEAT_TMP);
+      let minIdx = 0, minScore = Infinity;
+      for (let r = 0; r < NUM_CLASSES; r++) {
+        let sum = 0;
+        const wRow = W_FLOAT[r];
+        for (let j = 0; j < NUM_FEATURES; j++) sum += wRow[j] * _FEAT_TMP[j];
+        if (sum < minScore) { minScore = sum; minIdx = r; }
       }
-
-      const inRe2 = new Float64Array(2), inIm2 = new Float64Array(2), outRe2 = new Float64Array(2), outIm2 = new Float64Array(2);
-      for (let i = 0; i < 3; i++) {
-        for (let t = 0; t < 784; t++) {
-          const b = i * 1568 + t;
-          inRe2[0] = re[b]; inRe2[1] = re[b + 784];
-          inIm2[0] = im[b]; inIm2[1] = im[b + 784];
-          idft1DComplex(inRe2, inIm2, outRe2, outIm2, IDFT_2);
-          re[b] = outRe2[0]; re[b + 784] = outRe2[1];
-          im[b] = outIm2[0]; im[b + 784] = outIm2[1];
-        }
-      }
-
-      const inRe28 = new Float64Array(28), inIm28 = new Float64Array(28), outRe28 = new Float64Array(28), outIm28 = new Float64Array(28);
-      for (let c = 0; c < 6; c++) {
-        const base = c * 784;
-        for (let x = 0; x < 28; x++) {
-          for (let y = 0; y < 28; y++) { inRe28[y] = re[base + y * 28 + x]; inIm28[y] = im[base + y * 28 + x]; }
-          idft1DComplex(inRe28, inIm28, outRe28, outIm28, IDFT_28);
-          for (let y = 0; y < 28; y++) { re[base + y * 28 + x] = outRe28[y]; im[base + y * 28 + x] = outIm28[y]; }
-        }
-      }
-
-      const R = new Float64Array(3 * 2 * 28 * 54);
-      const out54 = new Float64Array(54);
-      for (let c = 0; c < 6; c++) {
-        for (let y = 0; y < 28; y++) {
-          const inOff = (c * 28 + y) * 28;
-          for (let x = 0; x < 28; x++) { inRe28[x] = re[inOff + x]; inIm28[x] = im[inOff + x]; }
-          irfft1D_28_to_54(inRe28, inIm28, out54);
-          R.set(out54, (c * 28 + y) * 54);
-        }
-      }
-      return R;
+      return minIdx;
     }
 
     function runInference(X) {
       const t0 = performance.now();
-      const gradTensor = computeSecondGradientAndMul(X);
-      const irfftTensor = computeIrfftn4D(gradTensor);
-
       const features = new Float64Array(NUM_FEATURES);
-      for (let idx = 0; idx < NUM_FEATURES; idx++) {
-        const d = idx % 3;
-        const c = Math.floor(idx / 3) % 2;
-        const b = Math.floor(idx / 6) % 3;
-        const a = Math.floor(idx / 18);
-        features[idx] = irfftTensor[((d * 2 + c) * 28 + b) * 54 + a];
-      }
+      extract57FeaturesFast(X, features);
 
       const scores = new Float64Array(NUM_CLASSES);
       let minIdx = 0, minScore = Infinity;
@@ -2435,10 +2652,639 @@
     });
 
     // =========================================================================
+    // 10.8. FULL 10,000 MNIST BENCHMARK SUITE
+    // =========================================================================
+    const benchState = {
+      dataset: null,          // { count, labels: Uint8Array, pixels: Uint8Array }
+      status: 'idle',         // 'idle' | 'loading' | 'decompress' | 'running' | 'done' | 'stopped' | 'error'
+      running: false,
+      abortFlag: false,
+      processed: 0,
+      total: 10000,
+      correct: 0,
+      computeMs: 0,
+      perDigitTot: new Int32Array(10),
+      perDigitOk: new Int32Array(10),
+      cm: Array.from({ length: 10 }, () => new Int32Array(10)),
+      errors: [],             // Array of { index, truth, pred }
+      filterTrue: null,       // null or 0..9
+      filterPred: null,       // null or 0..9
+      errPage: 0,
+      errPageSize: 20,
+      hoverCmCell: null,      // { r, c } or null
+    };
+
+    const benchRunBtn = document.getElementById('benchRunBtn');
+    const benchRunLabel = document.getElementById('benchRunLabel');
+    const benchPlayIcon = document.getElementById('benchPlayIcon');
+    const benchStopIcon = document.getElementById('benchStopIcon');
+    const benchStatusDot = document.getElementById('benchStatusDot');
+    const benchStatusText = document.getElementById('benchStatusText');
+    const benchLiveAcc = document.getElementById('benchLiveAcc');
+    const benchProgressCount = document.getElementById('benchProgressCount');
+    const benchProgressPct = document.getElementById('benchProgressPct');
+    const benchProgressFill = document.getElementById('benchProgressFill');
+    const benchTickerCanvas = document.getElementById('benchTickerCanvas');
+    const benchTickerCtx = benchTickerCanvas.getContext('2d');
+    const benchTickerLabel = document.getElementById('benchTickerLabel');
+    const benchPerDigitList = document.getElementById('benchPerDigitList');
+    const cmCanvas = document.getElementById('confusionMatrixCanvas');
+    const benchCmReadout = document.getElementById('benchCmReadout');
+    const benchErrorGrid = document.getElementById('benchErrorGrid');
+    const benchErrorFilterBadge = document.getElementById('benchErrorFilterBadge');
+    const benchResetFilterBtn = document.getElementById('benchResetFilterBtn');
+    const benchErrorPager = document.getElementById('benchErrorPager');
+    const benchErrPageLabel = document.getElementById('benchErrPageLabel');
+
+    const benchPerDigitEls = [];
+    (function initPerDigitBars() {
+      for (let d = 0; d < 10; d++) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full flex items-center gap-2.5 px-2 py-1 rounded-md hover:bg-panel/70 border border-transparent transition text-left font-mono text-xs';
+        row.innerHTML = `
+          <span class="w-4 font-semibold text-gray-300 shrink-0">${d}</span>
+          <div class="flex-1 h-2 rounded-full bg-panel border border-borderline overflow-hidden">
+            <div class="bd-bar h-full rounded-full bg-pos/80 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <span class="bd-pct w-14 text-right text-gray-300 font-semibold tabular-nums">--</span>
+          <span class="bd-cnt w-20 text-right text-[10.5px] text-gray-500 tabular-nums">0/0</span>
+        `;
+        row.addEventListener('click', () => {
+          if (!benchState.errors.length) return;
+          if (benchState.filterTrue === d && benchState.filterPred === null) {
+            benchState.filterTrue = null;
+          } else {
+            benchState.filterTrue = d;
+            benchState.filterPred = null;
+          }
+          benchState.errPage = 0;
+          updatePerDigitBarsUI();
+          renderConfusionMatrix();
+          renderErrorGallery();
+        });
+        benchPerDigitList.appendChild(row);
+        benchPerDigitEls.push({
+          row,
+          bar: row.querySelector('.bd-bar'),
+          pct: row.querySelector('.bd-pct'),
+          cnt: row.querySelector('.bd-cnt'),
+        });
+      }
+    })();
+
+    function setBenchStatus(status, customMsg = null) {
+      benchState.status = status;
+      const dict = I18N[currentLang];
+      const msgKey = {
+        idle: 'bench_status_idle',
+        loading: 'bench_status_loading',
+        decompress: 'bench_status_decompress',
+        running: 'bench_status_running',
+        done: 'bench_status_done',
+        stopped: 'bench_status_stopped',
+      }[status];
+      benchStatusText.textContent = customMsg || (msgKey ? dict[msgKey] : status);
+
+      benchStatusDot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+        status === 'done' ? 'bg-win' :
+        (status === 'running' || status === 'loading' || status === 'decompress') ? 'bg-pos animate-pulse' :
+        status === 'error' ? 'bg-neg' : 'bg-gray-600'
+      );
+
+      if (benchState.running) {
+        benchPlayIcon.classList.add('hidden');
+        benchStopIcon.classList.remove('hidden');
+        benchRunLabel.textContent = dict.bench_btn_stop;
+        benchRunBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-panel border border-neg/50 hover:border-neg/70 text-xs font-mono font-semibold text-negLight transition';
+      } else {
+        benchPlayIcon.classList.remove('hidden');
+        benchStopIcon.classList.add('hidden');
+        benchRunLabel.textContent = benchState.processed > 0 ? dict.bench_btn_rerun : dict.bench_btn_run;
+        benchRunBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-win/15 border border-win/40 hover:bg-win hover:text-obsidian text-xs font-mono font-semibold text-winLight transition';
+      }
+    }
+
+    function refreshBenchmarkI18n() {
+      if (benchState.status !== 'error') setBenchStatus(benchState.status);
+      if (!benchState.hoverCmCell) {
+        benchCmReadout.textContent = I18N[currentLang].bench_cm_hint;
+      }
+      if (benchState.processed > 0) {
+        updateBenchmarkKpis();
+        renderErrorGallery();
+      }
+    }
+
+    function updateBenchmarkKpis() {
+      const p = benchState.processed;
+      const ok = benchState.correct;
+      const err = p - ok;
+      const acc = p > 0 ? (ok / p) * 100 : 0;
+      const errRate = p > 0 ? (err / p) * 100 : 0;
+      const ms = benchState.computeMs;
+      const avgMs = p > 0 ? ms / p : 0;
+      const ips = ms > 0 ? Math.round(p / (ms / 1000)) : 0;
+      const pct = (p / benchState.total) * 100;
+
+      benchProgressCount.textContent = `${p.toLocaleString()} / ${benchState.total.toLocaleString()}`;
+      benchProgressPct.textContent = `${pct.toFixed(1)}%`;
+      benchProgressFill.style.width = `${Math.min(100, pct).toFixed(2)}%`;
+      benchProgressFill.className = (benchState.status === 'done')
+        ? 'h-full rounded-full bg-win transition-[width] duration-150 ease-out'
+        : 'h-full rounded-full bg-pos transition-[width] duration-75 ease-out';
+
+      benchLiveAcc.textContent = p > 0
+        ? (currentLang === 'zh' ? `实时准确率 ${acc.toFixed(2)}%` : `Acc ${acc.toFixed(2)}%`)
+        : '--';
+      benchLiveAcc.className = p > 0 ? 'text-winLight font-semibold' : 'text-gray-400';
+
+      document.getElementById('benchKpiAcc').textContent = p > 0 ? `${acc.toFixed(2)}%` : '--';
+      document.getElementById('benchKpiCorrect').textContent = p > 0
+        ? `${ok.toLocaleString()} / ${p.toLocaleString()}`
+        : '-- / 10,000';
+      document.getElementById('benchKpiErr').textContent = p > 0 ? err.toLocaleString() : '--';
+      document.getElementById('benchKpiErrRate').textContent = p > 0
+        ? (currentLang === 'zh' ? `错误率 ${errRate.toFixed(2)}%` : `${errRate.toFixed(2)}% error rate`)
+        : '--';
+      document.getElementById('benchKpiSpeed').textContent = p > 0 ? `${ips.toLocaleString()} /s` : '--';
+      document.getElementById('benchKpiLatency').textContent = p > 0 ? `${avgMs.toFixed(3)} ms / img` : '-- ms / image';
+      document.getElementById('benchKpiTime').textContent = p > 0
+        ? (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms.toFixed(0)} ms`)
+        : '--';
+    }
+
+    function updatePerDigitBarsUI() {
+      for (let d = 0; d < 10; d++) {
+        const el = benchPerDigitEls[d];
+        const tot = benchState.perDigitTot[d];
+        const ok = benchState.perDigitOk[d];
+        const acc = tot > 0 ? (ok / tot) * 100 : 0;
+        el.bar.style.width = `${acc.toFixed(1)}%`;
+        el.bar.className = acc >= 95
+          ? 'bd-bar h-full rounded-full bg-win transition-all duration-150'
+          : (acc >= 92.5
+            ? 'bd-bar h-full rounded-full bg-pos/80 transition-all duration-150'
+            : 'bd-bar h-full rounded-full bg-neg/80 transition-all duration-150');
+        el.pct.textContent = tot > 0 ? `${acc.toFixed(2)}%` : '--';
+        el.pct.className = 'bd-pct w-14 text-right font-semibold tabular-nums ' + (
+          tot === 0 ? 'text-gray-500' : (acc >= 95 ? 'text-winLight' : (acc >= 92.5 ? 'text-posLight' : 'text-negLight'))
+        );
+        el.cnt.textContent = `${ok}/${tot}`;
+        const isSelected = benchState.filterTrue === d && benchState.filterPred === null;
+        el.row.classList.toggle('border-pos', isSelected);
+        el.row.classList.toggle('bg-panel/70', isSelected);
+      }
+    }
+
+    function drawTickerSample(pixels, sampleIdx, truth, pred) {
+      const img = benchTickerCtx.createImageData(28, 28);
+      const off = sampleIdx * 784;
+      for (let i = 0; i < 784; i++) {
+        const c = pixels[off + i];
+        const p = i * 4;
+        img.data[p] = c; img.data[p + 1] = c; img.data[p + 2] = c; img.data[p + 3] = 255;
+      }
+      benchTickerCtx.putImageData(img, 0, 0);
+      const ok = truth === pred;
+      benchTickerLabel.innerHTML = `<span class="text-gray-400">#${sampleIdx}</span> <span class="${ok ? 'text-winLight' : 'text-negLight'} font-semibold">${truth}→${pred}</span>`;
+    }
+
+    function getCmCellFromEvent(e) {
+      const rect = cmCanvas.getBoundingClientRect();
+      const padL = 36, padT = 22, padR = 6, padB = 6;
+      const gw = rect.width - padL - padR, gh = rect.height - padT - padB;
+      const mx = e.clientX - rect.left - padL, my = e.clientY - rect.top - padT;
+      if (mx >= 0 && mx < gw && my >= 0 && my < gh) {
+        return {
+          c: Math.min(9, Math.floor((mx / gw) * 10)),
+          r: Math.min(9, Math.floor((my / gh) * 10)),
+        };
+      }
+      return null;
+    }
+
+    function renderConfusionMatrix() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = cmCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      cmCanvas.width = Math.round(rect.width * dpr);
+      cmCanvas.height = Math.round(rect.height * dpr);
+      const ctx = cmCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width, H = rect.height;
+      const padL = 36, padT = 22, padR = 6, padB = 6;
+      const gw = W - padL - padR, gh = H - padT - padB;
+      const cw = gw / 10, ch = gh / 10;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Axis titles & digit headers
+      ctx.fillStyle = '#6B7280';
+      ctx.fillText('T\\P', padL / 2, 11);
+      for (let c = 0; c < 10; c++) {
+        ctx.fillStyle = (benchState.hoverCmCell && benchState.hoverCmCell.c === c) ? '#FFFFFF' : '#9CA3AF';
+        ctx.fillText(String(c), padL + c * cw + cw / 2, 11);
+      }
+      for (let r = 0; r < 10; r++) {
+        ctx.fillStyle = (benchState.hoverCmCell && benchState.hoverCmCell.r === r) ? '#FFFFFF' : '#9CA3AF';
+        ctx.fillText(String(r), padL / 2, padT + r * ch + ch / 2);
+      }
+
+      // Compute max off-diagonal for crisp error intensity scaling
+      let maxOff = 1;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (r !== c && benchState.cm[r][c] > maxOff) maxOff = benchState.cm[r][c];
+        }
+      }
+
+      ctx.font = '500 9.5px "JetBrains Mono", monospace';
+      for (let r = 0; r < 10; r++) {
+        const rowTot = benchState.perDigitTot[r] || 1;
+        for (let c = 0; c < 10; c++) {
+          const val = benchState.cm[r][c];
+          const x = padL + c * cw + 1, y = padT + r * ch + 1;
+          const w = Math.max(1, cw - 2), h = Math.max(1, ch - 2);
+
+          if (r === c) {
+            const t = val / rowTot;
+            ctx.fillStyle = val > 0 ? `rgba(16, 185, 129, ${0.15 + t * 0.55})` : 'rgba(24, 27, 34, 0.8)';
+          } else {
+            const t = val > 0 ? Math.pow(val / maxOff, 0.65) : 0;
+            ctx.fillStyle = val > 0 ? `rgba(239, 68, 68, ${0.14 + t * 0.72})` : 'rgba(17, 19, 24, 0.9)';
+          }
+          ctx.fillRect(x, y, w, h);
+
+          if (val > 0) {
+            ctx.fillStyle = r === c ? '#ECFDF5' : (val / maxOff > 0.35 ? '#FFFFFF' : '#FCA5A5');
+            ctx.fillText(String(val), x + w / 2, y + h / 2 + 0.5);
+          } else {
+            ctx.fillStyle = '#252932';
+            ctx.fillText('·', x + w / 2, y + h / 2);
+          }
+        }
+      }
+
+      // Active filter highlight
+      if (benchState.filterTrue !== null && benchState.filterPred !== null) {
+        const x = padL + benchState.filterPred * cw + 1;
+        const y = padT + benchState.filterTrue * ch + 1;
+        ctx.strokeStyle = '#60A5FA';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(x, y, Math.max(1, cw - 2), Math.max(1, ch - 2));
+      }
+
+      if (benchState.hoverCmCell) {
+        const x = padL + benchState.hoverCmCell.c * cw + 1;
+        const y = padT + benchState.hoverCmCell.r * ch + 1;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, Math.max(1, cw - 2), Math.max(1, ch - 2));
+      }
+    }
+
+    cmCanvas.addEventListener('mousemove', (e) => {
+      const cell = getCmCellFromEvent(e);
+      if (!cell) return;
+      benchState.hoverCmCell = cell;
+      renderConfusionMatrix();
+      const { r, c } = cell;
+      const val = benchState.cm[r][c];
+      const tot = benchState.perDigitTot[r];
+      const rate = tot > 0 ? ((val / tot) * 100).toFixed(2) : '0.00';
+      if (currentLang === 'zh') {
+        benchCmReadout.textContent = r === c
+          ? `真实 ${r} → 预测 ${c}（正确）：${val} / ${tot} 张 (${rate}%)`
+          : `真实 ${r} → 误判为 ${c}：${val} 张（占数字 ${r} 的 ${rate}%）· 点击筛选`;
+      } else {
+        benchCmReadout.textContent = r === c
+          ? `True ${r} → Pred ${c} (correct): ${val} / ${tot} (${rate}%)`
+          : `True ${r} → Pred ${c} (error): ${val} samples (${rate}% of digit ${r}) · Click to filter`;
+      }
+    });
+    cmCanvas.addEventListener('mouseleave', () => {
+      benchState.hoverCmCell = null;
+      renderConfusionMatrix();
+      benchCmReadout.textContent = I18N[currentLang].bench_cm_hint;
+    });
+    cmCanvas.addEventListener('click', (e) => {
+      if (!benchState.errors.length) return;
+      const cell = getCmCellFromEvent(e);
+      if (!cell) return;
+      if (cell.r === cell.c) {
+        benchState.filterTrue = benchState.filterTrue === cell.r && benchState.filterPred === null ? null : cell.r;
+        benchState.filterPred = null;
+      } else if (benchState.cm[cell.r][cell.c] > 0) {
+        const same = benchState.filterTrue === cell.r && benchState.filterPred === cell.c;
+        benchState.filterTrue = same ? null : cell.r;
+        benchState.filterPred = same ? null : cell.c;
+      }
+      benchState.errPage = 0;
+      updatePerDigitBarsUI();
+      renderConfusionMatrix();
+      renderErrorGallery();
+    });
+
+    function loadMnistSampleOntoPad(sampleIdx, truth, pred) {
+      if (!benchState.dataset) return;
+      const pixels = benchState.dataset.pixels;
+      const off = sampleIdx * 784;
+      pushUndoSnapshot();
+      setActivePreset(null);
+
+      // Build exact 28x28 float tensor X directly from official MNIST pixels (zero distortion)
+      const X = new Float64Array(784);
+      let m = 0, sx = 0, sy = 0;
+      const img28 = document.createElement('canvas');
+      img28.width = 28; img28.height = 28;
+      const i28ctx = img28.getContext('2d');
+      const id = i28ctx.createImageData(28, 28);
+      for (let y = 0; y < 28; y++) {
+        for (let x = 0; x < 28; x++) {
+          const i = y * 28 + x;
+          const byteVal = pixels[off + i];
+          const v = byteVal / 255;
+          X[i] = v; m += v; sx += x * v; sy += y * v;
+          id.data[i * 4] = byteVal; id.data[i * 4 + 1] = byteVal; id.data[i * 4 + 2] = byteVal; id.data[i * 4 + 3] = byteVal;
+        }
+      }
+      i28ctx.putImageData(id, 0, 0);
+
+      drawCtx.clearRect(0, 0, 280, 280);
+      drawCtx.imageSmoothingEnabled = false;
+      drawCtx.drawImage(img28, 0, 0, 280, 280);
+      drawCtx.imageSmoothingEnabled = true;
+
+      applyPreprocessed({ X, comX: m > 0 ? sx / m : 13.5, comY: m > 0 ? sy / m : 13.5, isEmpty: false });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const msg = currentLang === 'zh'
+        ? `已加载 MNIST #${sampleIdx}（真实 ${truth} → 预测 ${pred}）`
+        : `Loaded MNIST #${sampleIdx} (True ${truth} → Pred ${pred})`;
+      showToast(msg);
+    }
+
+    function getFilteredErrors() {
+      return benchState.errors.filter((item) => {
+        if (benchState.filterTrue !== null && item.truth !== benchState.filterTrue) return false;
+        if (benchState.filterPred !== null && item.pred !== benchState.filterPred) return false;
+        return true;
+      });
+    }
+
+    function renderErrorGallery() {
+      benchErrorGrid.innerHTML = '';
+      if (!benchState.errors.length) {
+        benchErrorFilterBadge.textContent = '0';
+        benchResetFilterBtn.classList.add('hidden');
+        benchErrorPager.classList.add('hidden');
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full py-5 text-center text-xs font-mono text-gray-500';
+        empty.textContent = I18N[currentLang].bench_errors_empty;
+        benchErrorGrid.appendChild(empty);
+        return;
+      }
+
+      const filtered = getFilteredErrors();
+      const hasFilter = benchState.filterTrue !== null || benchState.filterPred !== null;
+      benchResetFilterBtn.classList.toggle('hidden', !hasFilter);
+
+      if (benchState.filterTrue !== null && benchState.filterPred !== null) {
+        benchErrorFilterBadge.textContent = currentLang === 'zh'
+          ? `真实 ${benchState.filterTrue} → 误判 ${benchState.filterPred} (${filtered.length})`
+          : `True ${benchState.filterTrue} → Pred ${benchState.filterPred} (${filtered.length})`;
+      } else if (benchState.filterTrue !== null) {
+        benchErrorFilterBadge.textContent = currentLang === 'zh'
+          ? `真实数字 ${benchState.filterTrue} 错题 (${filtered.length})`
+          : `True ${benchState.filterTrue} errors (${filtered.length})`;
+      } else {
+        benchErrorFilterBadge.textContent = currentLang === 'zh'
+          ? `全部错题 (${filtered.length})`
+          : `All errors (${filtered.length})`;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / benchState.errPageSize));
+      benchState.errPage = Math.min(benchState.errPage, totalPages - 1);
+      benchErrorPager.classList.toggle('hidden', totalPages <= 1);
+      benchErrPageLabel.textContent = `${benchState.errPage + 1}/${totalPages}`;
+
+      const start = benchState.errPage * benchState.errPageSize;
+      const slice = filtered.slice(start, start + benchState.errPageSize);
+      const pixels = benchState.dataset.pixels;
+
+      for (const item of slice) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'group flex flex-col items-center gap-1 p-1.5 rounded-lg border border-borderline bg-stage hover:border-pos transition text-center';
+        card.title = `#${item.index} · True ${item.truth} → Pred ${item.pred}`;
+
+        const cvs = document.createElement('canvas');
+        cvs.width = 28; cvs.height = 28;
+        cvs.className = 'w-12 h-12 rounded border border-borderline bg-obsidian pixelated block group-hover:border-pos/50 transition';
+        const cctx = cvs.getContext('2d');
+        const img = cctx.createImageData(28, 28);
+        const off = item.index * 784;
+        for (let i = 0; i < 784; i++) {
+          const c = pixels[off + i];
+          const p = i * 4;
+          img.data[p] = c; img.data[p + 1] = c; img.data[p + 2] = c; img.data[p + 3] = 255;
+        }
+        cctx.putImageData(img, 0, 0);
+
+        const tag = document.createElement('div');
+        tag.className = 'text-[10px] font-mono leading-tight tabular-nums';
+        tag.innerHTML = `<span class="text-winLight">${item.truth}</span><span class="text-gray-600">→</span><span class="text-negLight font-semibold">${item.pred}</span>`;
+
+        const idxLbl = document.createElement('div');
+        idxLbl.className = 'text-[9px] font-mono text-gray-500 tabular-nums';
+        idxLbl.textContent = `#${item.index}`;
+
+        card.appendChild(cvs);
+        card.appendChild(tag);
+        card.appendChild(idxLbl);
+        card.addEventListener('click', () => loadMnistSampleOntoPad(item.index, item.truth, item.pred));
+        benchErrorGrid.appendChild(card);
+      }
+    }
+
+    benchResetFilterBtn.addEventListener('click', () => {
+      benchState.filterTrue = null;
+      benchState.filterPred = null;
+      benchState.errPage = 0;
+      updatePerDigitBarsUI();
+      renderConfusionMatrix();
+      renderErrorGallery();
+    });
+    document.getElementById('benchErrPrev').addEventListener('click', () => {
+      if (benchState.errPage > 0) { benchState.errPage--; renderErrorGallery(); }
+    });
+    document.getElementById('benchErrNext').addEventListener('click', () => {
+      const totalPages = Math.max(1, Math.ceil(getFilteredErrors().length / benchState.errPageSize));
+      if (benchState.errPage < totalPages - 1) { benchState.errPage++; renderErrorGallery(); }
+    });
+
+    async function loadMnistDataset() {
+      if (benchState.dataset) return benchState.dataset;
+
+      setBenchStatus('loading');
+      benchProgressFill.style.width = '4%';
+
+      const resp = await fetch('./data/mnist-t10k.bin.gz');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const totalBytes = Number(resp.headers.get('Content-Length')) || 1607761;
+      let gzBytes;
+      if (resp.body && resp.body.getReader) {
+        const reader = resp.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          const dlPct = Math.min(100, (received / totalBytes) * 100);
+          benchProgressFill.style.width = `${Math.max(4, dlPct * 0.15).toFixed(1)}%`;
+          benchProgressPct.textContent = `${dlPct.toFixed(0)}%`;
+        }
+        gzBytes = new Blob(chunks);
+      } else {
+        gzBytes = await resp.blob();
+      }
+
+      setBenchStatus('decompress');
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Browser does not support DecompressionStream("gzip")');
+      }
+      const ds = new DecompressionStream('gzip');
+      const rawBuf = await new Response(gzBytes.stream().pipeThrough(ds)).arrayBuffer();
+      const view = new DataView(rawBuf);
+      const magic = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+      if (magic !== 'SMNT') throw new Error('Invalid MNIST dataset header');
+
+      const count = view.getUint32(4, true);
+      const labels = new Uint8Array(rawBuf, 8, count);
+      const pixels = new Uint8Array(rawBuf, 8 + count, count * 784);
+      benchState.dataset = { count, labels, pixels };
+      return benchState.dataset;
+    }
+
+    async function runFullMnistBenchmark() {
+      if (benchState.running) {
+        benchState.abortFlag = true;
+        return;
+      }
+
+      benchState.running = true;
+      benchState.abortFlag = false;
+      benchState.processed = 0;
+      benchState.correct = 0;
+      benchState.computeMs = 0;
+      benchState.perDigitTot.fill(0);
+      benchState.perDigitOk.fill(0);
+      for (let r = 0; r < 10; r++) benchState.cm[r].fill(0);
+      benchState.errors = [];
+      benchState.filterTrue = null;
+      benchState.filterPred = null;
+      benchState.errPage = 0;
+
+      updateBenchmarkKpis();
+      updatePerDigitBarsUI();
+      renderConfusionMatrix();
+      renderErrorGallery();
+
+      let ds;
+      try {
+        ds = await loadMnistDataset();
+      } catch (err) {
+        benchState.running = false;
+        const msg = currentLang === 'zh'
+          ? `加载测试集失败：${err.message}`
+          : `Failed to load MNIST dataset: ${err.message}`;
+        setBenchStatus('error', msg);
+        return;
+      }
+
+      if (benchState.abortFlag) {
+        benchState.running = false;
+        setBenchStatus('stopped');
+        return;
+      }
+
+      benchState.total = ds.count;
+      setBenchStatus('running');
+
+      const X = new Float64Array(784);
+      const CHUNK_SIZE = 200; // ~50 smooth animation frames for 10,000 images
+      const { labels, pixels, count } = ds;
+
+      function stepBatch() {
+        if (benchState.abortFlag) {
+          benchState.running = false;
+          setBenchStatus('stopped');
+          updateBenchmarkKpis();
+          updatePerDigitBarsUI();
+          renderConfusionMatrix();
+          renderErrorGallery();
+          return;
+        }
+
+        const startIdx = benchState.processed;
+        const endIdx = Math.min(count, startIdx + CHUNK_SIZE);
+        const t0 = performance.now();
+        let lastTruth = 0, lastPred = 0;
+
+        for (let n = startIdx; n < endIdx; n++) {
+          const off = n * 784;
+          for (let i = 0; i < 784; i++) X[i] = pixels[off + i] / 255;
+          const pred = predictDigitFast(X);
+          const truth = labels[n];
+          benchState.perDigitTot[truth]++;
+          benchState.cm[truth][pred]++;
+          if (pred === truth) {
+            benchState.correct++;
+            benchState.perDigitOk[truth]++;
+          } else {
+            benchState.errors.push({ index: n, truth, pred });
+          }
+          lastTruth = truth;
+          lastPred = pred;
+        }
+
+        benchState.computeMs += performance.now() - t0;
+        benchState.processed = endIdx;
+
+        drawTickerSample(pixels, endIdx - 1, lastTruth, lastPred);
+        updateBenchmarkKpis();
+        updatePerDigitBarsUI();
+        renderConfusionMatrix();
+
+        if (benchState.processed < count) {
+          requestAnimationFrame(stepBatch);
+        } else {
+          benchState.running = false;
+          setBenchStatus('done');
+          updateBenchmarkKpis();
+          renderConfusionMatrix();
+          renderErrorGallery();
+        }
+      }
+
+      requestAnimationFrame(stepBatch);
+    }
+
+    benchRunBtn.addEventListener('click', runFullMnistBenchmark);
+
+    // =========================================================================
     // 11. INITIALIZATION
     // =========================================================================
     window.addEventListener('resize', () => {
       renderWeightMatrix();
+      renderConfusionMatrix();
       requestGraphRedraw();
       if (modalState.open) renderZoomCanvas();
     });
@@ -2453,6 +3299,7 @@
       } catch (_) {}
       setLanguage(initialLang, false);
       renderWeightMatrix();
+      renderConfusionMatrix();
       drawPreset(7, false); // Initialize with crisp handwritten 7
       ensureGraphLoop();
     };

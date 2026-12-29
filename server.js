@@ -20,6 +20,7 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.gz': 'application/octet-stream',
 };
 
 const BLOCKED_BASENAMES = new Set([
@@ -68,11 +69,19 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(target);
+  const stat = fs.statSync(target);
+  const isDataAsset = segments[0] === 'data';
   const headers = {
     ...SECURITY_HEADERS,
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+    'Content-Length': stat.size,
+    'Cache-Control': isDataAsset
+      ? 'public, max-age=31536000, immutable'
+      : (ext === '.html' ? 'no-cache' : 'public, max-age=86400'),
   };
+  if (isDataAsset) {
+    headers['Access-Control-Allow-Origin'] = '*';
+  }
 
   res.writeHead(200, headers);
   if (req.method === 'HEAD') return res.end();
