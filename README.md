@@ -86,7 +86,7 @@ Evaluate the **entire official 10,000-image MNIST test split (`t10k`)** live ins
 
 - **Real-Time Progress & Live Sample Ticker**: Streams the compact `1.53 MB` gzipped official test split (`data/mnist-t10k.bin.gz`), decompresses natively with `DecompressionStream('gzip')`, and sweeps smoothly from `0` to `10,000` with live running accuracy and a `28×28` sample ticker.
 - **Official Benchmark Metrics**: Reproduces **`95.11%` accuracy (`9,511 / 10,000` correct, `489` errors)** with throughput (`img/s`), average latency (`ms/img`), and per-digit accuracy bars (`0–9`).
-- **Interactive `10×10` Confusion Matrix & Error Gallery**: Click any digit bar or off-diagonal confusion cell (such as `True 7 → Pred 2`, revealing European crossed `7`s) to filter mistakes, then click any misclassified thumbnail to load that exact official MNIST test image onto the drawing pad above for full feature-level inspection.
+- **Interactive `10×10` Confusion Matrix & Sample Gallery**: Click any diagonal cell to browse correctly classified samples (e.g., `True 1 → Pred 1`), or click any off-diagonal cell / digit bar (such as `True 7 → Pred 2`, revealing European crossed `7`s) to filter mistakes — then click any thumbnail to load that exact official MNIST test image onto the drawing pad above.
 
 ### Keyboard Shortcuts
 

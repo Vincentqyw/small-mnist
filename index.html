@@ -595,7 +595,7 @@
                 <span class="text-[10px] font-mono text-gray-500">diag = correct · off = error</span>
               </div>
               <p id="benchCmReadout" class="text-[11px] font-mono text-gray-400 h-4 leading-4 whitespace-nowrap overflow-hidden text-ellipsis tabular-nums" data-i18n="bench_cm_hint">
-                Hover cell for exact count · Click off-diagonal cell to inspect those mistakes.
+                Hover cell for exact count · Click any cell (diagonal = correct, off-diagonal = errors) to inspect.
               </p>
             </div>
             <div class="overflow-x-auto">
@@ -606,22 +606,22 @@
           </div>
         </div>
 
-        <!-- Interactive Misclassified Sample Gallery -->
+        <!-- Interactive Sample Gallery (Misclassified by default, or Correctly Classified when diagonal clicked) -->
         <div class="rounded-lg border border-borderline bg-obsidian p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <h3 class="text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider" data-i18n="bench_errors_title">
+              <h3 id="benchGalleryTitle" class="text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider" data-i18n="bench_errors_title">
                 Misclassified Samples
               </h3>
               <span id="benchErrorFilterBadge" class="px-2 py-0.5 rounded bg-panel border border-borderline text-[10px] font-mono text-gray-400">
                 0
               </span>
               <button id="benchResetFilterBtn" type="button" class="hidden px-2 py-0.5 rounded bg-panel border border-borderline hover:border-gray-500 text-[10px] font-mono text-posLight transition" data-i18n="bench_reset_filter">
-                Show All
+                All Errors
               </button>
             </div>
             <div class="flex items-center gap-2 text-[10.5px] font-mono text-gray-500">
-              <span data-i18n="bench_errors_hint">Click any mistake to load it onto the pad above</span>
+              <span data-i18n="bench_errors_hint">Click any sample to load it onto the pad above</span>
               <div id="benchErrorPager" class="hidden inline-flex items-center gap-1 ml-1">
                 <button id="benchErrPrev" type="button" class="w-6 h-6 rounded bg-panel border border-borderline hover:border-gray-500 text-gray-300 hover:text-white flex items-center justify-center transition" aria-label="Previous page">←</button>
                 <span id="benchErrPageLabel" class="px-1.5 text-gray-400 tabular-nums">1/1</span>
@@ -632,7 +632,7 @@
 
           <div id="benchErrorGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
             <div class="col-span-full py-5 text-center text-xs font-mono text-gray-500" data-i18n="bench_errors_empty">
-              Run the 10,000-image benchmark to inspect real misclassified MNIST digits.
+              Run the 10,000-image benchmark to inspect classified and misclassified MNIST digits.
             </div>
           </div>
         </div>
@@ -850,11 +850,12 @@
         bench_per_digit: 'Per-Digit Accuracy (0–9)',
         bench_digit_click_hint: 'Click digit to filter errors',
         bench_cm_title: '10×10 Confusion Matrix (True × Pred)',
-        bench_cm_hint: 'Hover cell for exact count · Click off-diagonal cell to inspect those mistakes.',
+        bench_cm_hint: 'Hover cell for exact count · Click any cell (diagonal = correct, off-diagonal = errors) to inspect.',
         bench_errors_title: 'Misclassified Samples',
-        bench_reset_filter: 'Show All',
-        bench_errors_hint: 'Click any mistake to load it onto the pad above',
-        bench_errors_empty: 'Run the 10,000-image benchmark to inspect real misclassified MNIST digits.',
+        bench_correct_title: 'Correctly Classified Samples',
+        bench_reset_filter: 'All Errors',
+        bench_errors_hint: 'Click any sample to load it onto the pad above',
+        bench_errors_empty: 'Run the 10,000-image benchmark to inspect classified and misclassified MNIST digits.',
         bench_loaded_toast: 'Loaded MNIST test sample onto drawing pad',
         pattern_types: {
           dc: 'DC Component',
@@ -939,11 +940,12 @@
         bench_per_digit: '各数字分类准确率 (0–9)',
         bench_digit_click_hint: '点击数字筛选错题',
         bench_cm_title: '10×10 混淆矩阵（真实 × 预测）',
-        bench_cm_hint: '悬停查看精确样本数 · 点击非对角线单元格筛选该类混淆错题。',
+        bench_cm_hint: '悬停查看精确样本数 · 点击任意单元格（对角线 = 正确样本，非对角线 = 错判样本）即可查看。',
         bench_errors_title: '错判样本画廊',
-        bench_reset_filter: '查看全部',
-        bench_errors_hint: '点击任意错题可直接加载至顶部画板分析错因',
-        bench_errors_empty: '点击上方按钮运行 10,000 张全量测评后，可在此逐一排查真实错判样本。',
+        bench_correct_title: '正确分类样本',
+        bench_reset_filter: '全部错题',
+        bench_errors_hint: '点击任意样本可直接加载至顶部画板分析',
+        bench_errors_empty: '点击上方按钮运行 10,000 张全量测评后，可在此查看正确或错判的真实样本。',
         bench_loaded_toast: '已将 MNIST 测试集样本加载到画板',
         pattern_types: {
           dc: '直流分量 (DC)',
@@ -2656,6 +2658,7 @@
     // =========================================================================
     const benchState = {
       dataset: null,          // { count, labels: Uint8Array, pixels: Uint8Array }
+      preds: null,            // Uint8Array(count) of predicted labels
       status: 'idle',         // 'idle' | 'loading' | 'decompress' | 'running' | 'done' | 'stopped' | 'error'
       running: false,
       abortFlag: false,
@@ -2668,7 +2671,7 @@
       cm: Array.from({ length: 10 }, () => new Int32Array(10)),
       errors: [],             // Array of { index, truth, pred }
       filterTrue: null,       // null or 0..9
-      filterPred: null,       // null or 0..9
+      filterPred: null,       // null or 0..9 (filterTrue === filterPred => show correct samples)
       errPage: 0,
       errPageSize: 20,
       hoverCmCell: null,      // { r, c } or null
@@ -2690,6 +2693,7 @@
     const benchPerDigitList = document.getElementById('benchPerDigitList');
     const cmCanvas = document.getElementById('confusionMatrixCanvas');
     const benchCmReadout = document.getElementById('benchCmReadout');
+    const benchGalleryTitle = document.getElementById('benchGalleryTitle');
     const benchErrorGrid = document.getElementById('benchErrorGrid');
     const benchErrorFilterBadge = document.getElementById('benchErrorFilterBadge');
     const benchResetFilterBtn = document.getElementById('benchResetFilterBtn');
@@ -2930,12 +2934,12 @@
         }
       }
 
-      // Active filter highlight
+      // Active filter highlight (emerald for diagonal correct cell, electric blue for off-diagonal error cell)
       if (benchState.filterTrue !== null && benchState.filterPred !== null) {
         const x = padL + benchState.filterPred * cw + 1;
         const y = padT + benchState.filterTrue * ch + 1;
-        ctx.strokeStyle = '#60A5FA';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = benchState.filterTrue === benchState.filterPred ? '#34D399' : '#60A5FA';
+        ctx.lineWidth = 2;
         ctx.strokeRect(x, y, Math.max(1, cw - 2), Math.max(1, ch - 2));
       }
 
@@ -2959,11 +2963,11 @@
       const rate = tot > 0 ? ((val / tot) * 100).toFixed(2) : '0.00';
       if (currentLang === 'zh') {
         benchCmReadout.textContent = r === c
-          ? `真实 ${r} → 预测 ${c}（正确）：${val} / ${tot} 张 (${rate}%)`
+          ? `真实 ${r} → 预测 ${c}（正确）：${val} / ${tot} 张 (${rate}%) · 点击查看样本`
           : `真实 ${r} → 误判为 ${c}：${val} 张（占数字 ${r} 的 ${rate}%）· 点击筛选`;
       } else {
         benchCmReadout.textContent = r === c
-          ? `True ${r} → Pred ${c} (correct): ${val} / ${tot} (${rate}%)`
+          ? `True ${r} → Pred ${c} (correct): ${val} / ${tot} (${rate}%) · Click to inspect`
           : `True ${r} → Pred ${c} (error): ${val} samples (${rate}% of digit ${r}) · Click to filter`;
       }
     });
@@ -2973,17 +2977,12 @@
       benchCmReadout.textContent = I18N[currentLang].bench_cm_hint;
     });
     cmCanvas.addEventListener('click', (e) => {
-      if (!benchState.errors.length) return;
+      if (benchState.processed === 0) return;
       const cell = getCmCellFromEvent(e);
-      if (!cell) return;
-      if (cell.r === cell.c) {
-        benchState.filterTrue = benchState.filterTrue === cell.r && benchState.filterPred === null ? null : cell.r;
-        benchState.filterPred = null;
-      } else if (benchState.cm[cell.r][cell.c] > 0) {
-        const same = benchState.filterTrue === cell.r && benchState.filterPred === cell.c;
-        benchState.filterTrue = same ? null : cell.r;
-        benchState.filterPred = same ? null : cell.c;
-      }
+      if (!cell || benchState.cm[cell.r][cell.c] === 0) return;
+      const same = benchState.filterTrue === cell.r && benchState.filterPred === cell.c;
+      benchState.filterTrue = same ? null : cell.r;
+      benchState.filterPred = same ? null : cell.c;
       benchState.errPage = 0;
       updatePerDigitBarsUI();
       renderConfusionMatrix();
@@ -3028,7 +3027,22 @@
       showToast(msg);
     }
 
-    function getFilteredErrors() {
+    function isViewingCorrectCell() {
+      return benchState.filterTrue !== null && benchState.filterPred !== null && benchState.filterTrue === benchState.filterPred;
+    }
+
+    function getFilteredSamples() {
+      if (isViewingCorrectCell()) {
+        const d = benchState.filterTrue;
+        const labels = benchState.dataset ? benchState.dataset.labels : null;
+        const preds = benchState.preds;
+        if (!labels || !preds) return [];
+        const out = [];
+        for (let n = 0; n < benchState.processed; n++) {
+          if (labels[n] === d && preds[n] === d) out.push({ index: n, truth: d, pred: d });
+        }
+        return out;
+      }
       return benchState.errors.filter((item) => {
         if (benchState.filterTrue !== null && item.truth !== benchState.filterTrue) return false;
         if (benchState.filterPred !== null && item.pred !== benchState.filterPred) return false;
@@ -3037,34 +3051,51 @@
     }
 
     function renderErrorGallery() {
+      const dict = I18N[currentLang];
+      const viewingCorrect = isViewingCorrectCell();
+
+      benchGalleryTitle.textContent = viewingCorrect ? dict.bench_correct_title : dict.bench_errors_title;
+      benchGalleryTitle.className = viewingCorrect
+        ? 'text-xs font-mono font-semibold text-winLight uppercase tracking-wider'
+        : 'text-xs font-mono font-semibold text-gray-200 uppercase tracking-wider';
+
       benchErrorGrid.innerHTML = '';
-      if (!benchState.errors.length) {
+      if (benchState.processed === 0) {
         benchErrorFilterBadge.textContent = '0';
+        benchErrorFilterBadge.className = 'px-2 py-0.5 rounded bg-panel border border-borderline text-[10px] font-mono text-gray-400';
         benchResetFilterBtn.classList.add('hidden');
         benchErrorPager.classList.add('hidden');
         const empty = document.createElement('div');
         empty.className = 'col-span-full py-5 text-center text-xs font-mono text-gray-500';
-        empty.textContent = I18N[currentLang].bench_errors_empty;
+        empty.textContent = dict.bench_errors_empty;
         benchErrorGrid.appendChild(empty);
         return;
       }
 
-      const filtered = getFilteredErrors();
+      const filtered = getFilteredSamples();
       const hasFilter = benchState.filterTrue !== null || benchState.filterPred !== null;
       benchResetFilterBtn.classList.toggle('hidden', !hasFilter);
 
-      if (benchState.filterTrue !== null && benchState.filterPred !== null) {
+      if (viewingCorrect) {
+        benchErrorFilterBadge.className = 'px-2 py-0.5 rounded bg-win/15 border border-win/40 text-[10px] font-mono text-winLight';
         benchErrorFilterBadge.textContent = currentLang === 'zh'
-          ? `真实 ${benchState.filterTrue} → 误判 ${benchState.filterPred} (${filtered.length})`
-          : `True ${benchState.filterTrue} → Pred ${benchState.filterPred} (${filtered.length})`;
-      } else if (benchState.filterTrue !== null) {
-        benchErrorFilterBadge.textContent = currentLang === 'zh'
-          ? `真实数字 ${benchState.filterTrue} 错题 (${filtered.length})`
-          : `True ${benchState.filterTrue} errors (${filtered.length})`;
+          ? `真实 ${benchState.filterTrue} → 预测 ${benchState.filterPred} (${filtered.length.toLocaleString()})`
+          : `True ${benchState.filterTrue} → Pred ${benchState.filterPred} (${filtered.length.toLocaleString()})`;
       } else {
-        benchErrorFilterBadge.textContent = currentLang === 'zh'
-          ? `全部错题 (${filtered.length})`
-          : `All errors (${filtered.length})`;
+        benchErrorFilterBadge.className = 'px-2 py-0.5 rounded bg-panel border border-borderline text-[10px] font-mono text-gray-400';
+        if (benchState.filterTrue !== null && benchState.filterPred !== null) {
+          benchErrorFilterBadge.textContent = currentLang === 'zh'
+            ? `真实 ${benchState.filterTrue} → 误判 ${benchState.filterPred} (${filtered.length})`
+            : `True ${benchState.filterTrue} → Pred ${benchState.filterPred} (${filtered.length})`;
+        } else if (benchState.filterTrue !== null) {
+          benchErrorFilterBadge.textContent = currentLang === 'zh'
+            ? `真实数字 ${benchState.filterTrue} 错题 (${filtered.length})`
+            : `True ${benchState.filterTrue} errors (${filtered.length})`;
+        } else {
+          benchErrorFilterBadge.textContent = currentLang === 'zh'
+            ? `全部错题 (${filtered.length})`
+            : `All errors (${filtered.length})`;
+        }
       }
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / benchState.errPageSize));
@@ -3077,6 +3108,7 @@
       const pixels = benchState.dataset.pixels;
 
       for (const item of slice) {
+        const isCorrect = item.truth === item.pred;
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'group flex flex-col items-center gap-1 p-1.5 rounded-lg border border-borderline bg-stage hover:border-pos transition text-center';
@@ -3097,7 +3129,9 @@
 
         const tag = document.createElement('div');
         tag.className = 'text-[10px] font-mono leading-tight tabular-nums';
-        tag.innerHTML = `<span class="text-winLight">${item.truth}</span><span class="text-gray-600">→</span><span class="text-negLight font-semibold">${item.pred}</span>`;
+        tag.innerHTML = isCorrect
+          ? `<span class="text-winLight font-semibold">${item.truth}→${item.pred}</span>`
+          : `<span class="text-winLight">${item.truth}</span><span class="text-gray-600">→</span><span class="text-negLight font-semibold">${item.pred}</span>`;
 
         const idxLbl = document.createElement('div');
         idxLbl.className = 'text-[9px] font-mono text-gray-500 tabular-nums';
@@ -3123,7 +3157,7 @@
       if (benchState.errPage > 0) { benchState.errPage--; renderErrorGallery(); }
     });
     document.getElementById('benchErrNext').addEventListener('click', () => {
-      const totalPages = Math.max(1, Math.ceil(getFilteredErrors().length / benchState.errPageSize));
+      const totalPages = Math.max(1, Math.ceil(getFilteredSamples().length / benchState.errPageSize));
       if (benchState.errPage < totalPages - 1) { benchState.errPage++; renderErrorGallery(); }
     });
 
@@ -3216,6 +3250,7 @@
       }
 
       benchState.total = ds.count;
+      benchState.preds = new Uint8Array(ds.count);
       setBenchStatus('running');
 
       const X = new Float64Array(784);
@@ -3243,6 +3278,7 @@
           for (let i = 0; i < 784; i++) X[i] = pixels[off + i] / 255;
           const pred = predictDigitFast(X);
           const truth = labels[n];
+          benchState.preds[n] = pred;
           benchState.perDigitTot[truth]++;
           benchState.cm[truth][pred]++;
           if (pred === truth) {
